@@ -10,14 +10,20 @@ export type TabParamList = {
 };
 
 export type RootStackParamList = {
+  // Écrans d'authentification et onboarding (pages 2 à 5 du PDF)
+  Welcome: undefined;
+  Login: undefined;
+  Register: undefined;
+  Interests: undefined;
+
+  // Application principale (pages 6 à 15 du PDF)
   Tabs: NavigatorScreenParams<TabParamList> | undefined;
   ClubDetail: { clubId: string };
   ClubChat: { clubId: string };
   Notifications: undefined;
-  // Écrans des coéquipiers (pages 6 à 10 du PDF), en attente ici :
-  NouvellePublication: undefined;
-  Livre: { bookId: string };
-  Avis: { bookId?: string };
+  NouvellePublication: { bookId?: string } | undefined;
+  Livre: { bookId?: string };
+  Avis: { bookId?: string; reviewId?: string } | undefined;
 };
 
 export type RootScreenProps<T extends keyof RootStackParamList> = NativeStackScreenProps<RootStackParamList, T>;

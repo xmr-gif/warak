@@ -2,18 +2,20 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { DarkTheme, type LinkingOptions, type Theme } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 
+import { InterestsScreen } from '@/screens/auth/interests-screen';
+import { LoginScreen } from '@/screens/auth/login-screen';
+import { RegisterScreen } from '@/screens/auth/register-screen';
+import { WelcomeScreen } from '@/screens/auth/welcome-screen';
+import { BookDetailScreen } from '@/screens/book-detail/book-detail-screen';
 import { ClubChatScreen } from '@/screens/club-chat/club-chat-screen';
 import { ClubDetailScreen } from '@/screens/club-detail/club-detail-screen';
 import { ClubsScreen } from '@/screens/clubs/clubs-screen';
+import { ExplorerScreen } from '@/screens/explorer/explorer-screen';
+import { HomeScreen } from '@/screens/home/home-screen';
+import { NewPostModal } from '@/screens/new-post/new-post-modal';
 import { NotificationsScreen } from '@/screens/notifications/notifications-screen';
 import { ProfileScreen } from '@/screens/profile/profile-screen';
-import {
-  BookPlaceholder,
-  ExplorerPlaceholder,
-  HomePlaceholder,
-  NewPostPlaceholder,
-  ReviewPlaceholder,
-} from '@/screens/team-placeholder';
+import { ReviewScreen } from '@/screens/review/review-screen';
 import { colors } from '@/theme';
 import { TabBar } from './tab-bar';
 import type { RootStackParamList, TabParamList } from './types';
@@ -27,31 +29,50 @@ function TabsNavigator() {
       tabBar={(props) => <TabBar {...props} />}
       screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.bg } }}
     >
-      <Tabs.Screen name="Accueil" component={HomePlaceholder} />
-      <Tabs.Screen name="Explorer" component={ExplorerPlaceholder} />
+      <Tabs.Screen name="Accueil" component={HomeScreen} />
+      <Tabs.Screen name="Explorer" component={ExplorerScreen} />
       <Tabs.Screen name="Clubs" component={ClubsScreen} />
       <Tabs.Screen name="Profil" component={ProfileScreen} />
     </Tabs.Navigator>
   );
 }
 
-/** Onglets + pile, comme prévu sur la planche (React Navigation). */
+/**
+ * RootNavigator
+ * Navigation principale de Warak (React Navigation pile + onglets)
+ * Comprend le parcours d'authentification (Welcome, Login, Register, Interests)
+ * et le flux complet de l'application (pages 1 à 15 du PDF).
+ */
 export function RootNavigator() {
   return (
     <Stack.Navigator
-      screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg }, animation: 'slide_from_right' }}
+      initialRouteName="Welcome"
+      screenOptions={{
+        headerShown: false,
+        contentStyle: { backgroundColor: colors.bg },
+        animation: 'slide_from_right',
+      }}
     >
+      {/* Parcours d'authentification et onboarding (pages 2 à 5 du PDF) */}
+      <Stack.Screen name="Welcome" component={WelcomeScreen} />
+      <Stack.Screen name="Login" component={LoginScreen} />
+      <Stack.Screen name="Register" component={RegisterScreen} />
+      <Stack.Screen name="Interests" component={InterestsScreen} />
+
+      {/* Application principale avec onglets (pages 6, 7, 11, 15 du PDF) */}
       <Stack.Screen name="Tabs" component={TabsNavigator} />
+
+      {/* Écrans de détails et modales (pages 8, 9, 10, 12, 13, 14 du PDF) */}
       <Stack.Screen name="ClubDetail" component={ClubDetailScreen} />
       <Stack.Screen name="ClubChat" component={ClubChatScreen} />
       <Stack.Screen name="Notifications" component={NotificationsScreen} />
       <Stack.Screen
         name="NouvellePublication"
-        component={NewPostPlaceholder}
+        component={NewPostModal}
         options={{ presentation: 'modal', animation: 'slide_from_bottom' }}
       />
-      <Stack.Screen name="Livre" component={BookPlaceholder} />
-      <Stack.Screen name="Avis" component={ReviewPlaceholder} />
+      <Stack.Screen name="Livre" component={BookDetailScreen} />
+      <Stack.Screen name="Avis" component={ReviewScreen} />
     </Stack.Navigator>
   );
 }
@@ -70,13 +91,22 @@ export const navigationTheme: Theme = {
   },
 };
 
-/** Adresses web (aperçu navigateur) : /clubs, /clubs/nuits-sf, /clubs/nuits-sf/discussion… */
+/** Configuration des routes web / deep linking */
 export const linking: LinkingOptions<RootStackParamList> = {
   prefixes: [],
   config: {
     screens: {
+      Welcome: 'bienvenue',
+      Login: 'connexion',
+      Register: 'inscription',
+      Interests: 'interets',
       Tabs: {
-        screens: { Accueil: '', Explorer: 'explorer', Clubs: 'clubs', Profil: 'profil' },
+        screens: {
+          Accueil: '',
+          Explorer: 'explorer',
+          Clubs: 'clubs',
+          Profil: 'profil',
+        },
       },
       ClubDetail: 'clubs/:clubId',
       ClubChat: 'clubs/:clubId/discussion',
