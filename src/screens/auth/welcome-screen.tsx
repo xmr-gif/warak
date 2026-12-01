@@ -5,9 +5,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BookShowcase } from '@/components/book-showcase';
 import { BrandHeader } from '@/components/brand-header';
-import { Button } from '@/components/button';
 import { Screen } from '@/components/halo';
 import { Text } from '@/components/text';
+import { Button } from '@/components/ui/button';
+import { Text as UIText } from '@/components/ui/text';
 import type { RootStackParamList } from '@/navigation/types';
 import { colors, layout } from '@/theme';
 
@@ -42,19 +43,24 @@ export function WelcomeScreen() {
           </Text>
         </View>
 
-        {/* Boutons d'action */}
+        {/* Boutons d'action (variants unifiés reactnativereusables) */}
         <View style={styles.actions}>
           <Button
-            title="Créer mon compte"
+            variant="default"
+            size="default"
             onPress={() => navigation.navigate('Register')}
             accessibilityLabel="Créer un compte"
-          />
+          >
+            <UIText>Créer mon compte</UIText>
+          </Button>
           <Button
-            title="J'ai déjà un compte"
             variant="secondary"
+            size="default"
             onPress={() => navigation.navigate('Login')}
             accessibilityLabel="Se connecter"
-          />
+          >
+            <UIText>J'ai déjà un compte</UIText>
+          </Button>
         </View>
       </ScrollView>
     </Screen>

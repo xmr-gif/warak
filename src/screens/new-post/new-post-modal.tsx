@@ -3,7 +3,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Switch,
   TextInput,
   View,
 } from 'react-native';
@@ -12,12 +11,16 @@ import { Plus, Star, X } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BookCover } from '@/components/book-cover';
-import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { Screen } from '@/components/halo';
 import { IconButton } from '@/components/icon-button';
 import { SegmentedControl } from '@/components/segmented-control';
 import { Text } from '@/components/text';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
+import { Text as UIText } from '@/components/ui/text';
 import { books } from '@/data/mock';
 import { colors, fonts, layout, radius } from '@/theme';
 
@@ -164,51 +167,48 @@ export function NewPostModal() {
 
           {/* Tags thèmes */}
           <View style={styles.themesSection}>
-            <Text variant="label" weight="medium" color={colors.ink}>
-              Thèmes
-            </Text>
+            <Label>Thèmes</Label>
             <View style={styles.themesRow}>
               {themes.map((th) => (
-                <View key={th} style={styles.themeChip}>
-                  <Text variant="caption" weight="medium" color={colors.ink}>
-                    {th}
-                  </Text>
-                </View>
+                <Badge key={th} variant="secondary" className="px-3.5 py-1.5">
+                  <UIText>{th}</UIText>
+                </Badge>
               ))}
-              <Pressable
-                style={styles.addThemeBtn}
+              <Button
+                variant="surface"
+                size="pill"
+                className="h-8 border-dashed px-3"
                 onPress={() => setThemes((prev) => [...prev, 'Littérature'])}
-                accessibilityRole="button"
                 accessibilityLabel="Ajouter un thème"
               >
                 <Plus size={14} color={colors.ink} />
-                <Text variant="caption" weight="medium" color={colors.ink}>
-                  Ajouter
-                </Text>
-              </Pressable>
+                <UIText className="text-xs font-medium">Ajouter</UIText>
+              </Button>
             </View>
           </View>
 
           {/* Interrupteur Spoilers */}
           <View style={styles.spoilersRow}>
-            <Text variant="bodySm" weight="medium" color={colors.ink}>
+            <Label onPress={() => setHasSpoilers((prev) => !prev)}>
               Contient des spoilers
-            </Text>
+            </Label>
             <Switch
-              value={hasSpoilers}
-              onValueChange={setHasSpoilers}
-              trackColor={{ false: colors.surfaceRaised, true: colors.lavender }}
-              thumbColor={hasSpoilers ? colors.onAccent : colors.ink3}
+              checked={hasSpoilers}
+              onCheckedChange={setHasSpoilers}
+              accessibilityLabel="Contient des spoilers"
             />
           </View>
 
           {/* Bouton de publication */}
           <View style={styles.publishWrap}>
             <Button
-              title="Publier mon avis"
+              variant="default"
+              size="default"
               onPress={handlePublish}
               accessibilityLabel="Publier l'avis"
-            />
+            >
+              <UIText>Publier mon avis</UIText>
+            </Button>
             <Text variant="caption" color={colors.ink3} style={styles.publishCaption}>
               Visible par tous les lecteurs de Warak
             </Text>

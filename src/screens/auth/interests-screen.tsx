@@ -1,15 +1,16 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { ChevronLeft } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Button } from '@/components/button';
 import { InterestChip } from '@/components/chip';
 import { Screen } from '@/components/halo';
 import { IconButton } from '@/components/icon-button';
 import { Text } from '@/components/text';
+import { Button } from '@/components/ui/button';
+import { Text as UIText } from '@/components/ui/text';
 import type { RootStackParamList } from '@/navigation/types';
 import { colors, layout, type Category } from '@/theme';
 
@@ -41,7 +42,6 @@ export function InterestsScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const insets = useSafeAreaInsets();
 
-  // Default selection matching Page 5 of the PDF (5 items selected)
   const [selected, setSelected] = useState<string[]>([
     'perso',
     'psycho',
@@ -124,21 +124,23 @@ export function InterestsScreen() {
         {/* Actions */}
         <View style={styles.actions}>
           <Button
-            title="Découvrir mes lectures"
+            variant="default"
+            size="default"
+            className="w-full"
             disabled={selected.length < 3}
             onPress={handleFinish}
             accessibilityLabel="Valider les centres d'intérêt"
-          />
-          <Pressable
-            onPress={handleFinish}
-            accessibilityRole="button"
-            accessibilityLabel="Passer cette étape"
-            style={styles.skipButton}
           >
-            <Text variant="bodySm" weight="medium" color={colors.ink2}>
-              Passer pour l'instant
-            </Text>
-          </Pressable>
+            <UIText>Découvrir mes lectures</UIText>
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onPress={handleFinish}
+            accessibilityLabel="Passer cette étape"
+          >
+            <UIText className="text-sm font-medium text-[#B9B5CE]">{"Passer pour l'instant"}</UIText>
+          </Button>
         </View>
       </ScrollView>
     </Screen>
@@ -193,11 +195,7 @@ const styles = StyleSheet.create({
     marginBottom: 28,
   },
   actions: {
-    gap: 14,
+    gap: 10,
     alignItems: 'center',
-  },
-  skipButton: {
-    paddingVertical: 8,
-    paddingHorizontal: 16,
   },
 });

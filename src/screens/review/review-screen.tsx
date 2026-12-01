@@ -23,11 +23,14 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/avatar';
 import { BookCover } from '@/components/book-cover';
-import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { Screen } from '@/components/halo';
 import { IconButton } from '@/components/icon-button';
 import { Text } from '@/components/text';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Separator } from '@/components/ui/separator';
+import { Text as UIText } from '@/components/ui/text';
 import { books, people } from '@/data/mock';
 import { colors, fonts, layout, radius, type Category } from '@/theme';
 
@@ -132,12 +135,13 @@ export function ReviewScreen() {
                 </View>
               </View>
               <Button
-                title={isFollowing ? 'Abonné' : 'Suivre'}
                 size="sm"
                 variant={isFollowing ? 'outline' : 'secondary'}
                 onPress={() => setIsFollowing((prev) => !prev)}
                 accessibilityLabel="Suivre l'auteur"
-              />
+              >
+                <UIText>{isFollowing ? 'Abonné' : 'Suivre'}</UIText>
+              </Button>
             </View>
 
             {/* Fiche miniature du livre */}
@@ -174,17 +178,15 @@ export function ReviewScreen() {
 
             {/* Catégories de l'avis */}
             <View style={styles.tagsRow}>
-              <View style={styles.tagPill}>
-                <Text variant="caption" weight="semibold" color="#2DD4BF">
-                  Psychologie
-                </Text>
-              </View>
-              <View style={styles.tagPill}>
-                <Text variant="caption" weight="semibold" color="#34D399">
-                  Roman contemporain
-                </Text>
-              </View>
+              <Badge variant="secondary">
+                <UIText className="text-[#2DD4BF]">Psychologie</UIText>
+              </Badge>
+              <Badge variant="secondary">
+                <UIText className="text-[#34D399]">Roman contemporain</UIText>
+              </Badge>
             </View>
+
+            <Separator />
 
             {/* Barre de stats sociales */}
             <View style={styles.socialBar}>

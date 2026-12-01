@@ -7,12 +7,16 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/avatar';
 import { BookCover } from '@/components/book-cover';
-import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { Screen } from '@/components/halo';
 import { IconButton } from '@/components/icon-button';
 import { SegmentedControl } from '@/components/segmented-control';
 import { Text } from '@/components/text';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Icon } from '@/components/ui/icon';
+import { Separator } from '@/components/ui/separator';
+import { Text as UIText } from '@/components/ui/text';
 import { books, people } from '@/data/mock';
 import type { RootStackParamList } from '@/navigation/types';
 import { colors, layout, radius } from '@/theme';
@@ -77,21 +81,15 @@ export function BookDetailScreen() {
 
           {/* Tags de catégories */}
           <View style={styles.tagsRow}>
-            <View style={[styles.categoryPill, { backgroundColor: 'rgba(52, 211, 153, 0.2)' }]}>
-              <Text variant="caption" weight="semibold" color="#34D399">
-                Classiques
-              </Text>
-            </View>
-            <View style={[styles.categoryPill, { backgroundColor: 'rgba(129, 140, 248, 0.2)' }]}>
-              <Text variant="caption" weight="semibold" color="#818CF8">
-                Littérature maghrébine
-              </Text>
-            </View>
-            <View style={[styles.categoryPill, { backgroundColor: 'rgba(244, 114, 182, 0.2)' }]}>
-              <Text variant="caption" weight="semibold" color="#F472B6">
-                Récit de vie
-              </Text>
-            </View>
+            <Badge variant="secondary" className="border-0 bg-[rgba(52,211,153,0.2)]">
+              <UIText className="text-[#34D399]">Classiques</UIText>
+            </Badge>
+            <Badge variant="secondary" className="border-0 bg-[rgba(129,140,248,0.2)]">
+              <UIText className="text-[#818CF8]">Littérature maghrébine</UIText>
+            </Badge>
+            <Badge variant="secondary" className="border-0 bg-[rgba(244,114,182,0.2)]">
+              <UIText className="text-[#F472B6]">Récit de vie</UIText>
+            </Badge>
           </View>
 
           {/* Bloc de statistiques 3 colonnes */}
@@ -108,7 +106,7 @@ export function BookDetailScreen() {
               </Text>
             </View>
 
-            <View style={styles.statDivider} />
+            <Separator orientation="vertical" className="h-[30px]" />
 
             <View style={styles.statColumn}>
               <Text variant="headline" style={styles.statValue}>
@@ -119,7 +117,7 @@ export function BookDetailScreen() {
               </Text>
             </View>
 
-            <View style={styles.statDivider} />
+            <Separator orientation="vertical" className="h-[30px]" />
 
             <View style={styles.statColumn}>
               <Text variant="headline" style={styles.statValue}>
@@ -175,12 +173,15 @@ export function BookDetailScreen() {
           ]}
         >
           <Button
-            title="Écrire un avis"
-            icon={PenLine}
+            variant="default"
+            size="default"
             onPress={() => navigation.navigate('NouvellePublication')}
             accessibilityLabel="Écrire un avis sur ce livre"
             style={styles.reviewBtn}
-          />
+          >
+            <Icon as={PenLine} className="size-5" />
+            <UIText>Écrire un avis</UIText>
+          </Button>
           <IconButton
             icon={Bookmark}
             variant="surface"

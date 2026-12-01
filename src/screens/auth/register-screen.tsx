@@ -5,14 +5,17 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { ChevronLeft, Eye, EyeOff, Lock, Mail, User } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Button } from '@/components/button';
 import { GoogleButton } from '@/components/google-button';
 import { Screen } from '@/components/halo';
 import { IconButton } from '@/components/icon-button';
 import { Text } from '@/components/text';
 import { TextField } from '@/components/text-field';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Separator } from '@/components/ui/separator';
+import { Text as UIText } from '@/components/ui/text';
 import type { RootStackParamList } from '@/navigation/types';
-import { colors, fonts, layout } from '@/theme';
+import { colors, layout } from '@/theme';
 
 export function RegisterScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -70,9 +73,7 @@ export function RegisterScreen() {
         {/* Formulaire */}
         <View style={styles.form}>
           <View style={styles.inputGroup}>
-            <Text variant="label" weight="medium" color={colors.ink}>
-              {"Nom d'utilisateur"}
-            </Text>
+            <Label>{"Nom d'utilisateur"}</Label>
             <TextField
               icon={User}
               value={username}
@@ -83,9 +84,7 @@ export function RegisterScreen() {
           </View>
 
           <View style={styles.inputGroup}>
-            <Text variant="label" weight="medium" color={colors.ink}>
-              Adresse e-mail
-            </Text>
+            <Label>Adresse e-mail</Label>
             <TextField
               icon={Mail}
               value={email}
@@ -98,9 +97,7 @@ export function RegisterScreen() {
           </View>
 
           <View style={styles.inputGroup}>
-            <Text variant="label" weight="medium" color={colors.ink}>
-              Mot de passe
-            </Text>
+            <Label>Mot de passe</Label>
             <View style={styles.passwordWrapper}>
               <TextField
                 icon={Lock}
@@ -123,11 +120,14 @@ export function RegisterScreen() {
           </View>
 
           <Button
-            title="Continuer"
+            variant="default"
+            size="default"
             onPress={handleContinue}
             accessibilityLabel="Continuer vers le choix des intérêts"
             style={styles.submitButton}
-          />
+          >
+            <UIText>Continuer</UIText>
+          </Button>
 
           <Text variant="caption" color={colors.ink3} style={styles.termsText}>
             {"En continuant, tu acceptes nos conditions d'utilisation et notre politique de confidentialité."}
@@ -136,11 +136,11 @@ export function RegisterScreen() {
 
         {/* Séparateur « ou » */}
         <View style={styles.dividerRow}>
-          <View style={styles.dividerLine} />
+          <Separator className="flex-1" />
           <Text variant="caption" color={colors.ink3}>
             ou
           </Text>
-          <View style={styles.dividerLine} />
+          <Separator className="flex-1" />
         </View>
 
         {/* Bouton Google */}
@@ -154,11 +154,9 @@ export function RegisterScreen() {
           <Text variant="bodySm" color={colors.ink2}>
             {'Déjà inscrit ? '}
           </Text>
-          <Pressable onPress={() => navigation.navigate('Login')}>
-            <Text variant="bodySm" weight="semibold" color={colors.ink}>
-              Se connecter
-            </Text>
-          </Pressable>
+          <Button variant="link" size="sm" className="h-auto px-0" onPress={() => navigation.navigate('Login')}>
+            <UIText>Se connecter</UIText>
+          </Button>
         </View>
       </ScrollView>
     </Screen>
@@ -235,11 +233,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     marginVertical: 20,
-  },
-  dividerLine: {
-    flex: 1,
-    height: 1,
-    backgroundColor: colors.line,
   },
   footerRow: {
     flexDirection: 'row',

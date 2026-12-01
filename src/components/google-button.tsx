@@ -1,45 +1,31 @@
-import { Pressable, Text, View } from 'react-native';
+import { View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import { colors, fonts, layout, radius } from '@/theme';
+import { Button } from '@/components/ui/button';
+import { Text } from '@/components/ui/text';
 
 export function GoogleButton({
   label = 'Continuer avec Google',
   onPress,
+  disabled,
+  loading,
 }: {
   label?: string;
   onPress?: () => void;
+  disabled?: boolean;
+  loading?: boolean;
 }) {
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
+    <Button
+      variant="surface"
+      size="default"
       onPress={onPress}
-      style={({ pressed }) => ({
-        height: layout.buttonHeight,
-        borderRadius: radius.button,
-        borderCurve: 'continuous',
-        backgroundColor: colors.surface,
-        borderColor: colors.line,
-        borderWidth: 1,
-        flexDirection: 'row',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: 12,
-        paddingHorizontal: 20,
-        opacity: pressed ? 0.75 : 1,
-      })}
+      disabled={disabled}
+      loading={loading}
+      accessibilityLabel={label}
+      className="gap-3"
     >
-      <View
-        style={{
-          width: 24,
-          height: 24,
-          borderRadius: 12,
-          backgroundColor: '#FFFFFF',
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
+      <View className="size-6 items-center justify-center rounded-full bg-white">
         <Svg width={14} height={14} viewBox="0 0 24 24">
           <Path
             d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
@@ -59,15 +45,7 @@ export function GoogleButton({
           />
         </Svg>
       </View>
-      <Text
-        style={{
-          fontFamily: fonts.medium,
-          fontSize: 16,
-          color: colors.ink,
-        }}
-      >
-        {label}
-      </Text>
-    </Pressable>
+      <Text>{label}</Text>
+    </Button>
   );
 }

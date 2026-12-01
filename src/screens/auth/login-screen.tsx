@@ -5,14 +5,17 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { ChevronLeft, Eye, EyeOff, Lock, Mail } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Button } from '@/components/button';
 import { GoogleButton } from '@/components/google-button';
 import { Screen } from '@/components/halo';
 import { IconButton } from '@/components/icon-button';
 import { Text } from '@/components/text';
 import { TextField } from '@/components/text-field';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Separator } from '@/components/ui/separator';
+import { Text as UIText } from '@/components/ui/text';
 import type { RootStackParamList } from '@/navigation/types';
-import { colors, fonts, layout } from '@/theme';
+import { colors, layout } from '@/theme';
 
 export function LoginScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
@@ -65,9 +68,7 @@ export function LoginScreen() {
         {/* Formulaire */}
         <View style={styles.form}>
           <View style={styles.inputGroup}>
-            <Text variant="label" weight="medium" color={colors.ink}>
-              Adresse e-mail
-            </Text>
+            <Label>Adresse e-mail</Label>
             <TextField
               icon={Mail}
               value={email}
@@ -80,9 +81,7 @@ export function LoginScreen() {
           </View>
 
           <View style={styles.inputGroup}>
-            <Text variant="label" weight="medium" color={colors.ink}>
-              Mot de passe
-            </Text>
+            <Label>Mot de passe</Label>
             <View style={styles.passwordWrapper}>
               <TextField
                 icon={Lock}
@@ -104,32 +103,34 @@ export function LoginScreen() {
             </View>
           </View>
 
-          <Pressable
+          <Button
+            variant="ghost"
+            size="sm"
             style={styles.forgotButton}
-            accessibilityRole="button"
             accessibilityLabel="Mot de passe oublié"
           >
-            <Text variant="caption" weight="medium" color={colors.ink2}>
-              Mot de passe oublié ?
-            </Text>
-          </Pressable>
+            <UIText className="text-xs font-medium text-[#B9B5CE]">Mot de passe oublié ?</UIText>
+          </Button>
 
           <Button
-            title="Se connecter"
+            variant="default"
+            size="default"
             loading={loading}
             onPress={handleLogin}
             accessibilityLabel="Se connecter"
             style={styles.submitButton}
-          />
+          >
+            <UIText>Se connecter</UIText>
+          </Button>
         </View>
 
         {/* Séparateur « ou » */}
         <View style={styles.dividerRow}>
-          <View style={styles.dividerLine} />
+          <Separator className="flex-1" />
           <Text variant="caption" color={colors.ink3}>
             ou
           </Text>
-          <View style={styles.dividerLine} />
+          <Separator className="flex-1" />
         </View>
 
         {/* Bouton Google */}
@@ -143,11 +144,9 @@ export function LoginScreen() {
           <Text variant="bodySm" color={colors.ink2}>
             {'Pas encore de compte ? '}
           </Text>
-          <Pressable onPress={() => navigation.navigate('Register')}>
-            <Text variant="bodySm" weight="semibold" color={colors.ink}>
-              Créer un compte
-            </Text>
-          </Pressable>
+          <Button variant="link" size="sm" className="h-auto px-0" onPress={() => navigation.navigate('Register')}>
+            <UIText>Créer un compte</UIText>
+          </Button>
         </View>
       </ScrollView>
     </Screen>
@@ -190,6 +189,8 @@ const styles = StyleSheet.create({
   forgotButton: {
     alignSelf: 'flex-end',
     marginTop: 2,
+    height: 32,
+    paddingHorizontal: 4,
   },
   submitButton: {
     marginTop: 8,
@@ -199,11 +200,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     marginVertical: 20,
-  },
-  dividerLine: {
-    flex: 1,
-    height: 1,
-    backgroundColor: colors.line,
   },
   footerRow: {
     flexDirection: 'row',
