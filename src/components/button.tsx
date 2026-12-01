@@ -1,8 +1,13 @@
 import type { ComponentType } from 'react';
-import { ActivityIndicator, Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
+import type { StyleProp, ViewStyle } from 'react-native';
 
-import { colors, layout, radius, type TextVariant, type Weight } from '@/theme';
-import { Text } from './text';
+import {
+  Button as UIButton,
+  type ButtonProps as UIButtonProps,
+} from '@/components/ui/button';
+import { Icon } from '@/components/ui/icon';
+import { Text } from '@/components/ui/text';
+import type { LucideIcon } from 'lucide-react-native';
 
 /** Signature commune des icônes lucide-react-native et de nos icônes SVG. */
 export type IconComponent = ComponentType<{
@@ -12,81 +17,68 @@ export type IconComponent = ComponentType<{
   fill?: string;
 }>;
 
-const variants = {
-  primary: { bg: colors.lavender, fg: colors.onAccent, border: undefined, borderWidth: 0 },
-  secondary: { bg: colors.surfaceRaised, fg: colors.ink, border: colors.lineStrong, borderWidth: 1 },
-  outline: { bg: 'transparent', fg: colors.lavender, border: colors.lavender, borderWidth: 1.5 },
-} as const;
-
-const sizes: Record<
-  'lg' | 'md' | 'sm',
-  { height: number; padX: number; radius: number; text: TextVariant; weight?: Weight; icon: number; gap: number }
+const variantMap: Record<
+  'primary' | 'secondary' | 'outline' | 'surface' | 'ghost' | 'destructive' | 'link',
+  NonNullable<UIButtonProps['variant']>
 > = {
-  lg: { height: layout.buttonHeight, padX: 24, radius: radius.button, text: 'button', icon: 20, gap: 10 }, // Primaire · 56
-  md: { height: layout.buttonHeightSm, padX: 18, radius: radius.buttonSm, text: 'bodySm', weight: 'semibold', icon: 18, gap: 8 },
-  sm: { height: layout.buttonHeightSm, padX: 16, radius: radius.pill, text: 'label', weight: 'semibold', icon: 16, gap: 6 }, // « Suivre », « Rejoindre »
+  primary: 'default',
+  secondary: 'secondary',
+  outline: 'outline',
+  surface: 'surface',
+  ghost: 'ghost',
+  destructive: 'destructive',
+  link: 'link',
+};
+
+const sizeMap: Record<'lg' | 'md' | 'sm', NonNullable<UIButtonProps['size']>> = {
+  lg: 'default',
+  md: 'md',
+  sm: 'sm',
 };
 
 export type ButtonProps = {
   title: string;
   onPress?: () => void;
-  variant?: keyof typeof variants;
-  size?: keyof typeof sizes;
+  variant?: keyof typeof variantMap;
+  size?: keyof typeof sizeMap;
   icon?: IconComponent;
   disabled?: boolean;
   loading?: boolean;
   accessibilityLabel?: string;
+  className?: string;
   /** Mise en page seulement (marges, flex, largeur). */
   style?: StyleProp<ViewStyle>;
 };
 
+/**
+ * Bouton unifié Warak — délègue à `@/components/ui/button` (reactnativereusables + cva).
+ * Préférer l'import direct `@/components/ui/button` pour les nouveaux écrans.
+ */
 export function Button({
   title,
   onPress,
   variant = 'primary',
   size = 'lg',
-  icon: Icon,
+  icon: IconComp,
   disabled,
   loading,
   accessibilityLabel,
+  className,
   style,
 }: ButtonProps) {
-  const v = variants[variant];
-  const s = sizes[size];
-
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ disabled: !!disabled, busy: !!loading }}
-      disabled={disabled || loading}
+    <UIButton
+      variant={variantMap[variant]}
+      size={sizeMap[size]}
+      disabled={disabled}
+      loading={loading}
       onPress={onPress}
-      style={({ pressed }) => [
-        {
-          height: s.height,
-          paddingHorizontal: s.padX,
-          borderRadius: s.radius,
-          borderCurve: s.radius === radius.pill ? undefined : 'continuous',
-          backgroundColor: v.bg,
-          borderColor: v.border,
-          borderWidth: v.borderWidth,
-          alignItems: 'center',
-          justifyContent: 'center',
-          opacity: disabled ? 0.45 : pressed ? 0.72 : 1,
-        },
-        style,
-      ]}
+      accessibilityLabel={accessibilityLabel}
+      className={className}
+      style={style}
     >
-      {loading ? (
-        <ActivityIndicator color={v.fg} />
-      ) : (
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: s.gap }}>
-          {Icon ? <Icon size={s.icon} color={v.fg} strokeWidth={2} /> : null}
-          <Text variant={s.text} weight={s.weight} color={v.fg} numberOfLines={1}>
-            {title}
-          </Text>
-        </View>
-      )}
-    </Pressable>
+      {IconComp ? <Icon as={IconComp as LucideIcon} className="size-5" /> : null}
+      <Text numberOfLines={1}>{title}</Text>
+    </UIButton>
   );
 }

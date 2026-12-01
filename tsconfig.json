@@ -11,8 +11,11 @@
     }
   },
   "include": [
-    "**/*.ts",
-    "**/*.tsx"
+    "src/**/*.ts",
+    "src/**/*.tsx",
+    "App.tsx",
+    "index.ts",
+    "uniwind-types.d.ts"
   ],
   "exclude": [
     "node_modules",

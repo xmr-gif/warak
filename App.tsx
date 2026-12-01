@@ -1,6 +1,9 @@
+import './global.css';
+
 import { useEffect } from 'react';
 import { View } from 'react-native';
 import { NavigationContainer } from '@react-navigation/native';
+import { PortalHost } from '@rn-primitives/portal';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
@@ -14,7 +17,7 @@ import { colors } from '@/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
-/** Point d'entrée : polices, zone sûre, état des clubs et navigation (onglets + pile). */
+/** Point d'entrée : polices, zone sûre, état des clubs, portails et navigation (onglets + pile). */
 export default function App() {
   const [fontsLoaded, fontError] = useFonts({
     Fraunces_500Medium,
@@ -38,6 +41,7 @@ export default function App() {
         <NavigationContainer theme={navigationTheme} linking={linking}>
           <StatusBar style="light" />
           <RootNavigator />
+          <PortalHost />
         </NavigationContainer>
       </ClubsProvider>
     </SafeAreaProvider>

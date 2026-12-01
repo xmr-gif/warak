@@ -2,7 +2,7 @@ import { TextClassContext } from '@/components/ui/text';
 import { cn } from '@/lib/utils';
 import { cva, type VariantProps } from 'class-variance-authority';
 import * as React from 'react';
-import { Platform, Pressable } from 'react-native';
+import { ActivityIndicator, Platform, Pressable } from 'react-native';
 
 const buttonVariants = cva(
   cn(
@@ -14,19 +14,24 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: 'bg-[#C9B8FF] active:bg-[#BBA7FF] shadow-sm',
-        secondary: 'bg-[rgba(255,255,255,0.04)] border border-[rgba(255,255,255,0.09)] active:bg-[rgba(255,255,255,0.08)]',
-        outline: 'border border-[rgba(255,255,255,0.09)] bg-transparent active:bg-[rgba(255,255,255,0.04)]',
+        default: 'bg-primary active:bg-[#BBA7FF] shadow-sm',
+        secondary:
+          'bg-[rgba(255,255,255,0.07)] border border-[rgba(255,255,255,0.14)] active:bg-[rgba(255,255,255,0.12)]',
+        outline:
+          'border border-primary bg-transparent active:bg-primary/10',
+        surface:
+          'bg-card border border-border active:bg-[rgba(255,255,255,0.08)]',
         ghost: 'bg-transparent active:bg-[rgba(255,255,255,0.06)]',
-        destructive: 'bg-[#F472B6] active:bg-[#F472B6]/90',
+        destructive: 'bg-destructive active:bg-destructive/90',
         link: 'bg-transparent',
       },
       size: {
-        default: 'h-14 px-6 rounded-[18px]', // 56 pt height as per MVP spec
+        default: 'h-14 px-6 rounded-[18px]',
         sm: 'h-10 px-4 rounded-[14px] gap-1.5',
+        md: 'h-11 px-4.5 rounded-[14px] gap-2',
         lg: 'h-14 px-8 rounded-[18px]',
         icon: 'h-11 w-11 rounded-full items-center justify-center',
-        pill: 'h-11 px-5 rounded-full',
+        pill: 'h-11 px-5 rounded-full gap-1.5',
       },
     },
     defaultVariants: {
@@ -44,19 +49,21 @@ const buttonTextVariants = cva(
   {
     variants: {
       variant: {
-        default: 'text-[#1A1033]',
-        secondary: 'text-[#F4F2FB]',
-        outline: 'text-[#F4F2FB]',
-        ghost: 'text-[#F4F2FB]',
-        destructive: 'text-[#1A1033]',
-        link: 'text-[#C9B8FF] underline',
+        default: 'text-primary-foreground',
+        secondary: 'text-foreground',
+        outline: 'text-primary',
+        surface: 'text-foreground',
+        ghost: 'text-foreground',
+        destructive: 'text-primary-foreground',
+        link: 'text-primary underline',
       },
       size: {
         default: 'text-[16px]',
         sm: 'text-[14px]',
+        md: 'text-[14px]',
         lg: 'text-[16px]',
         icon: 'text-[15px]',
-        pill: 'text-[14px]',
+        pill: 'text-[13px]',
       },
     },
     defaultVariants: {
@@ -68,16 +75,24 @@ const buttonTextVariants = cva(
 
 type ButtonProps = React.ComponentProps<typeof Pressable> &
   React.RefAttributes<typeof Pressable> &
-  VariantProps<typeof buttonVariants>;
+  VariantProps<typeof buttonVariants> & {
+    loading?: boolean;
+  };
 
-function Button({ className, variant, size, children, ...props }: ButtonProps) {
+function Button({ className, variant, size, loading, disabled, children, ...props }: ButtonProps) {
+  const isDisabled = Boolean(disabled || loading);
+  const spinnerColor = variant === 'default' || variant === 'destructive' ? '#1A1033' : '#F4F2FB';
+
   return (
     <TextClassContext.Provider value={buttonTextVariants({ variant, size })}>
       <Pressable
-        className={cn(props.disabled && 'opacity-50', buttonVariants({ variant, size }), className)}
+        className={cn(isDisabled && 'opacity-50', buttonVariants({ variant, size }), className)}
         role="button"
-        {...props}>
-        {children}
+        disabled={isDisabled}
+        accessibilityState={{ disabled: isDisabled, busy: Boolean(loading) }}
+        {...props}
+      >
+        {loading ? <ActivityIndicator color={spinnerColor} /> : children}
       </Pressable>
     </TextClassContext.Provider>
   );
