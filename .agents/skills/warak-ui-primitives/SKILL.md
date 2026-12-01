@@ -1,115 +1,99 @@
 ---
 name: warak-ui-primitives
-description: Enforce unified React Native Reusables (@rn-primitives + cva + uniwind) UI primitives and Button variants across the Warak mobile app. Read this before creating or modifying any screen or UI component.
+description: Always prioritize installing and using ready-to-use components from https://reactnativereusables.com/ (via @rn-primitives + cva + uniwind) instead of hand-coding custom UI components. Read this before creating or modifying any screen or UI component in Warak.
 ---
 
-# Warak UI Primitives & Variants Guide
+# Warak UI — React Native Reusables First
 
-All UI components in **Warak** must use the unified primitives from **[reactnativereusables.com](https://reactnativereusables.com/)** located in `src/components/ui/`, built on top of `@rn-primitives/*`, `class-variance-authority` (`cva`), `uniwind`, and `cn()` (`@/lib/utils`).
+**Core Rule:** Always check and install ready-to-use components from **[reactnativereusables.com](https://reactnativereusables.com/)** before writing any custom UI code. Do **not** hand-code modals, switches, tabs, progress bars, checkboxes, selects, dialogs, badges, avatars, dividers, or buttons from scratch.
 
-**Never** build ad-hoc `Pressable` buttons, raw React Native `Switch` / `TextInput` / divider `View`s, or duplicate style objects when a primitive exists in `@/components/ui`.
+All UI components live in `src/components/ui/`, styled with `uniwind`, `class-variance-authority` (`cva`), and `cn()` (`@/lib/utils`), and backed by `@rn-primitives/*`.
 
 ---
 
-## 1. Button & Variants (`@/components/ui/button`)
+## 1. Workflow: Install First, Never Hand-Code
 
-Always use `<Button>` with `variant` and `size` props (powered by `cva` `buttonVariants` and `TextClassContext`):
+Whenever you need a UI component (form control, overlay, feedback, navigation, or layout):
+
+1. **Check `src/components/ui/`** first — it may already be installed.
+2. **If missing, install it directly from React Native Reusables:**
+   ```bash
+   npx @react-native-reusables/cli@latest add <component>
+   ```
+   Examples:
+   - Forms & inputs: `input`, `textarea`, `label`, `checkbox`, `radio-group`, `select`, `switch`, `toggle`, `toggle-group`
+   - Overlays & menus: `dialog`, `alert-dialog`, `popover`, `dropdown-menu`, `context-menu`, `tooltip`, `hover-card`
+   - Display & layout: `avatar`, `badge`, `card`, `separator`, `progress`, `skeleton`, `accordion`, `collapsible`, `tabs`, `aspect-ratio`
+3. **Customize via `cva` variants & theme tokens**, not by rewriting the component's primitive behavior.
+
+> Ensure new CLI-added files are placed in `src/components/ui/` (matching `components.json` alias `@/components/ui`).
+
+---
+
+## 2. Installed Components in `src/components/ui/`
+
+Import from `@/components/ui/<component>` or `@/components/ui`:
+
+| Component | Backing Primitive | Usage |
+|---|---|---|
+| `Avatar`, `AvatarImage`, `AvatarFallback` | `@rn-primitives/avatar` | User avatars with automatic fallback initials |
+| `Badge` | `@rn-primitives/slot` + `cva` | Category tags, counts, status pills (`variant`: `default`, `secondary`, `destructive`, `outline`) |
+| `Button` | `Pressable` + `cva` + `TextClassContext` | All buttons & CTAs (`variant` + `size` + `loading`) |
+| `Card`, `CardHeader`, `CardTitle`, `CardDescription`, `CardContent`, `CardFooter` | `View` + `TextClassContext` | Surface containers (`bg-card border-border rounded-[20px]`) |
+| `Icon` | `lucide-react-native` + `withUniwind` | Lucide icons inheriting `TextClassContext` color & `className` sizing |
+| `Input` | `TextInput` + `cva` | Text inputs (`variant`: `default`, `error`) |
+| `Label` | `@rn-primitives/label` | Accessible form labels linked to inputs/switches |
+| `Progress` | `@rn-primitives/progress` + `reanimated` | Animated reading progress bars |
+| `Separator` | `@rn-primitives/separator` | Horizontal & vertical dividers |
+| `Switch` | `@rn-primitives/switch` | Boolean toggles (`checked`, `onCheckedChange`) |
+| `Tabs`, `TabsList`, `TabsTrigger`, `TabsContent` | `@rn-primitives/tabs` | Segmented & tabbed views |
+| `Text` | `@rn-primitives/slot` + `cva` + `TextClassContext` | Typography (`h1`–`h4`, `p`, `lead`, `large`, `small`, `muted`, `code`, `blockquote`) |
+
+---
+
+## 3. Variants & `TextClassContext` Pattern
+
+Components use `cva` for variants and `TextClassContext` so nested `<Text>` and `<Icon>` automatically match the parent component's style:
 
 ```tsx
-import { Button } from '@/components/ui/button';
-import { Icon } from '@/components/ui/icon';
-import { Text } from '@/components/ui/text';
+import { Badge, Button, Card, CardContent, Icon, Input, Label, Progress, Separator, Switch, Tabs, TabsList, TabsTrigger, Text } from '@/components/ui';
 import { PenLine } from 'lucide-react-native';
 
-// Primary CTA (56pt lavender)
-<Button variant="default" size="default" onPress={handleSubmit} loading={isLoading}>
-  <Text>Se connecter</Text>
-</Button>
-
-// Secondary action
-<Button variant="secondary" size="default" onPress={handleLogin}>
-  <Text>J'ai déjà un compte</Text>
-</Button>
-
-// Surface button (e.g. Google OAuth)
-<Button variant="surface" size="default" onPress={handleGoogle}>
-  <Text>Continuer avec Google</Text>
-</Button>
-
-// Compact pill / follow button
-<Button variant="outline" size="sm" onPress={toggleFollow}>
-  <Text>Suivre</Text>
-</Button>
-
-// Button with icon (automatically inherits text color via TextClassContext)
-<Button variant="default" size="default" onPress={onWriteReview}>
+// Button variants: default | secondary | outline | surface | ghost | destructive | link
+// Button sizes:    default | md | sm | lg | icon | pill
+<Button variant="default" size="default" onPress={onSubmit} loading={isLoading}>
   <Icon as={PenLine} className="size-5" />
   <Text>Écrire un avis</Text>
 </Button>
 
-// Link / ghost text button
-<Button variant="link" size="sm" className="h-auto px-0" onPress={goToRegister}>
-  <Text>Créer un compte</Text>
-</Button>
+// Switch + Label
+<Label onPress={() => setChecked(!checked)}>Contient des spoilers</Label>
+<Switch checked={checked} onCheckedChange={setChecked} />
+
+// Badge variants: default | secondary | destructive | outline
+<Badge variant="secondary">
+  <Text>Science-fiction</Text>
+</Badge>
+
+// Separator
+<Separator className="flex-1" />
 ```
 
-### Available `Button` variants & sizes
-
-| Prop | Values |
-|---|---|
-| `variant` | `'default'` · `'secondary'` · `'outline'` · `'surface'` · `'ghost'` · `'destructive'` · `'link'` |
-| `size` | `'default'` (56px) · `'md'` (44px) · `'sm'` (40px) · `'lg'` (56px wide) · `'icon'` (44x44 circle) · `'pill'` (44px pill) |
-| Extra props | `loading?: boolean` · `disabled?: boolean` · `className?: string` |
-
-> Need a new button style? Add a variant to `buttonVariants` and `buttonTextVariants` in `src/components/ui/button.tsx` instead of styling inline.
+When a component needs a new visual style (e.g. a new `Button`, `Badge`, or `Input` style), **add a variant to its `cva(...)` config** instead of creating a separate wrapper component or inline `StyleSheet`.
 
 ---
 
-## 2. Unified UI Primitives Inventory (`src/components/ui/`)
+## 4. Root Setup & Theme Tokens
 
-You can import any of these from `@/components/ui/<name>` or `@/components/ui`:
-
-| Component | Backing Primitive | Use Case |
-|---|---|---|
-| `Button` | `Pressable` + `cva` + `TextClassContext` | All buttons & CTAs |
-| `Text` | `@rn-primitives/slot` + `cva` + `TextClassContext` | UI text, headings (`h1`–`h4`), muted text |
-| `Icon` | `lucide-react-native` + `withUniwind` | Icons inheriting `TextClassContext` colors |
-| `Avatar`, `AvatarImage`, `AvatarFallback` | `@rn-primitives/avatar` | User avatars with fallback initials |
-| `Badge` | `@rn-primitives/slot` + `cva` | Category tags, status pills |
-| `Card`, `CardHeader`, `CardTitle`, `CardDescription`, `CardContent`, `CardFooter` | `View` + `TextClassContext` | Surface containers (`bg-card border-border rounded-[20px]`) |
-| `Input` | `TextInput` + `cva` (`default` / `error`) | Form inputs |
-| `Label` | `@rn-primitives/label` | Accessible form field labels |
-| `Progress` | `@rn-primitives/progress` + `reanimated` | Reading progress bars |
-| `Separator` | `@rn-primitives/separator` | Horizontal / vertical dividers |
-| `Switch` | `@rn-primitives/switch` | Boolean toggles (`checked`, `onCheckedChange`) |
-| `Tabs`, `TabsList`, `TabsTrigger`, `TabsContent` | `@rn-primitives/tabs` | Segmented / tabbed views |
+- **`App.tsx`** imports `./global.css` at the top and mounts `<PortalHost />` from `@rn-primitives/portal` inside `<NavigationContainer>` so all overlays (`Dialog`, `Select`, `Popover`, `DropdownMenu`, `Tooltip`) work on both native and web.
+- **`global.css`** maps Warak's dark palette (`#08070D`, `#C9B8FF`, `#F4F2FB`, `#F472B6`) to semantic CSS variables (`--color-background`, `--color-foreground`, `--color-primary`, `--color-card`, `--color-border`, `--color-muted`, `--color-destructive`).
+- Always prefer semantic Tailwind/Uniwind classes (`bg-card`, `text-foreground`, `text-muted-foreground`, `border-border`, `bg-primary`) inside `src/components/ui/` and merge classes with `cn()` from `@/lib/utils`.
 
 ---
 
-## 3. Adding New Primitives
+## 5. Checklist Before Opening a PR
 
-All `@rn-primitives/*` packages and `components.json` are already configured. To add any missing component from React Native Reusables (e.g. `dialog`, `alert-dialog`, `select`, `checkbox`, `popover`):
-
-```bash
-npx @react-native-reusables/cli@latest add dialog
-```
-
-> Make sure new components land in `src/components/ui/` (matching `components.json` alias `@/components/ui` → `./src/components/ui/*`).
-
----
-
-## 4. Root Requirements (`App.tsx` & `global.css`)
-
-- `App.tsx` must import `./global.css` at the very top so Uniwind / Tailwind v4 tokens work across native & web.
-- `<PortalHost />` from `@rn-primitives/portal` is mounted inside `<NavigationContainer>` in `App.tsx` so overlays (`Dialog`, `Select`, `Popover`, `DropdownMenu`) render properly.
-- Semantic theme tokens (`--color-background`, `--color-foreground`, `--color-primary`, `--color-card`, `--color-border`, `--color-destructive`, etc.) are defined in `global.css` and mapped to Warak's dark palette (`#08070D`, `#C9B8FF`, `#F4F2FB`, `#F472B6`).
-
----
-
-## 5. Rules for All Teammates
-
-1. **No raw `Pressable` buttons** — use `<Button variant="..." size="...">` from `@/components/ui/button`.
-2. **No raw RN `Switch` or hairline `View` dividers** — use `<Switch>` (`@/components/ui/switch`) and `<Separator>` (`@/components/ui/separator`).
-3. **No hardcoded colors inside `ui/` primitives** — use Tailwind/Uniwind semantic tokens (`bg-primary`, `text-foreground`, `border-border`, `bg-card`, `text-muted-foreground`).
-4. **Always use `cn()`** from `@/lib/utils` when merging `className` props.
-5. **Run `npx tsc --noEmit`** before committing to ensure zero TypeScript errors.
+1. **No hand-coded primitives** — did you check `reactnativereusables.com` and run `npx @react-native-reusables/cli@latest add <component>` before writing custom UI?
+2. **Use `cva` variants** for style variations rather than duplicating components.
+3. **Use `cn()`** for all `className` composition.
+4. **Run `npx tsc --noEmit`** and confirm 0 TypeScript errors.
