@@ -42,24 +42,25 @@ export function ClubsScreen() {
 
   return (
     <Screen halo="topLeft">
+      {/* En-tête fixe : reste en haut pendant le défilement de la liste. */}
+      <ScreenHeader style={{ justifyContent: 'space-between' }}>
+        <Text variant="title" accessibilityRole="header">
+          Clubs
+        </Text>
+        <IconButton
+          icon={Plus}
+          variant="accent"
+          accessibilityLabel="Créer un club"
+          onPress={() => Alert.alert('Créer un club', 'La création de club arrive dans une prochaine version.')}
+        />
+      </ScreenHeader>
+
       <ScrollView
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingBottom: tabBarSpace + 24 }}
       >
-        <ScreenHeader style={{ justifyContent: 'space-between' }}>
-          <Text variant="title" accessibilityRole="header">
-            Clubs
-          </Text>
-          <IconButton
-            icon={Plus}
-            variant="accent"
-            accessibilityLabel="Créer un club"
-            onPress={() => Alert.alert('Créer un club', 'La création de club arrive dans une prochaine version.')}
-          />
-        </ScreenHeader>
-
         <View style={{ paddingHorizontal: layout.screenMargin, marginTop: 14, gap: 14 }}>
           <TextField
             icon={Search}

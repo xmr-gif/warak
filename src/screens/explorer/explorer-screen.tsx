@@ -10,6 +10,7 @@ import { FilterChip } from '@/components/chip';
 import { Gradient } from '@/components/gradient';
 import { Screen } from '@/components/halo';
 import { IconButton } from '@/components/icon-button';
+import { ScreenHeader } from '@/components/screen-header';
 import { SectionHeader } from '@/components/section-header';
 import { Text } from '@/components/text';
 import { TextField } from '@/components/text-field';
@@ -46,15 +47,16 @@ export function ExplorerScreen() {
 
   return (
     <Screen halo="top">
+      {/* Titre fixe : reste en haut pendant le défilement. */}
+      <ScreenHeader>
+        <Text variant="title" accessibilityRole="header">
+          Explorer
+        </Text>
+      </ScreenHeader>
+
       <ScrollView
         contentContainerStyle={[styles.container, { paddingBottom: tabBarSpace + 24 }]}
-        showsVerticalScrollIndicator={false}
-      >
-        {/* Titre */}
-        <View style={styles.titleRow}>
-          <Text variant="title">Explorer</Text>
-        </View>
-
+        showsVerticalScrollIndicator={false}>
         {/* Barre de recherche avec bouton filtre */}
         <View style={styles.searchRow}>
           <View style={styles.searchInputWrap}>
@@ -79,8 +81,7 @@ export function ExplorerScreen() {
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.chipsRow}
-        >
+          contentContainerStyle={styles.chipsRow}>
           {filterCategories.map((c) => (
             <FilterChip
               key={c.id}
@@ -96,8 +97,7 @@ export function ExplorerScreen() {
           <Card
             onPress={() => navigation.navigate('Livre', { bookId: trendingBook.id })}
             accessibilityLabel={`Tendance cette semaine : ${trendingBook.title}`}
-            style={styles.trendingCard}
-          >
+            style={styles.trendingCard}>
             <BookCover book={trendingBook} width={88} height={126} />
             <View style={styles.trendingMeta}>
               <Text variant="overline" color={colors.ink3}>
@@ -127,24 +127,18 @@ export function ExplorerScreen() {
 
         {/* Section Science-fiction */}
         <View style={styles.section}>
-          <SectionHeader
-            title="Science-fiction"
-            actionLabel="Voir tout"
-            onAction={() => {}}
-          />
+          <SectionHeader title="Science-fiction" actionLabel="Voir tout" onAction={() => {}} />
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.booksScroll}
-          >
+            contentContainerStyle={styles.booksScroll}>
             {sfBooks.map((book) => (
               <Pressable
                 key={book.id}
                 style={styles.bookCard}
                 onPress={() => navigation.navigate('Livre', { bookId: book.id })}
                 accessibilityRole="button"
-                accessibilityLabel={`${book.title} par ${book.author}`}
-              >
+                accessibilityLabel={`${book.title} par ${book.author}`}>
                 <BookCover book={book} width={100} height={145} />
                 <Text variant="bodySm" weight="semibold" numberOfLines={1} style={styles.bookTitle}>
                   {book.title}
@@ -169,12 +163,8 @@ export function ExplorerScreen() {
                 style={styles.themeCardWrap}
                 onPress={() => setSelectedCategory(t.id)}
                 accessibilityRole="button"
-                accessibilityLabel={`${t.label}, ${t.count}`}
-              >
-                <Gradient
-                  {...categoryGradients[t.category]}
-                  style={styles.themeCard}
-                >
+                accessibilityLabel={`${t.label}, ${t.count}`}>
+                <Gradient {...categoryGradients[t.category]} style={styles.themeCard}>
                   <Text variant="headline" style={styles.themeLabel}>
                     {t.label}
                   </Text>
@@ -195,10 +185,7 @@ const styles = StyleSheet.create({
   container: {
     paddingTop: 16,
   },
-  titleRow: {
-    paddingHorizontal: layout.screenMargin,
-    marginBottom: 16,
-  },
+
   searchRow: {
     flexDirection: 'row',
     alignItems: 'center',
