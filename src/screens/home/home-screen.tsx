@@ -2,13 +2,22 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Bell, Bookmark, FileText, Heart, MessageCircle, MoreHorizontal, Star } from 'lucide-react-native';
+import {
+  Bell,
+  Bookmark,
+  FileText,
+  Heart,
+  MessageCircle,
+  MoreHorizontal,
+  Star,
+} from 'lucide-react-native';
 
 import { Avatar } from '@/components/avatar';
 import { BookCover } from '@/components/book-cover';
 import { Card } from '@/components/card';
 import { Screen } from '@/components/halo';
 import { IconButton } from '@/components/icon-button';
+import { ScreenHeader } from '@/components/screen-header';
 import { SectionHeader } from '@/components/section-header';
 import { Text } from '@/components/text';
 import { UnderlineTabs } from '@/components/underline-tabs';
@@ -38,39 +47,37 @@ export function HomeScreen() {
 
   return (
     <Screen halo="top">
+      {/* En-tête fixe : Salma + Cloche notifications, reste en haut pendant le défilement. */}
+      <ScreenHeader style={{ justifyContent: 'space-between' }}>
+        <Pressable
+          style={styles.profileBadge}
+          onPress={() => navigation.navigate('Tabs', { screen: 'Profil' })}>
+          <Avatar initials={salma.initials} tone={salma.tone} variant="ring" size={48} />
+          <View>
+            <Text variant="caption" color={colors.ink3}>
+              Bonsoir
+            </Text>
+            <Text variant="headline" style={styles.userName}>
+              Salma
+            </Text>
+          </View>
+        </Pressable>
+
+        <View style={styles.bellWrapper}>
+          <IconButton
+            icon={Bell}
+            variant="surface"
+            iconSize={20}
+            accessibilityLabel="Notifications"
+            onPress={() => navigation.navigate('Notifications')}
+          />
+          <View style={styles.unreadDot} />
+        </View>
+      </ScreenHeader>
+
       <ScrollView
         contentContainerStyle={[styles.container, { paddingBottom: tabBarSpace + 24 }]}
-        showsVerticalScrollIndicator={false}
-      >
-        {/* En-tête : Salma + Cloche notifications */}
-        <View style={styles.topHeader}>
-          <Pressable
-            style={styles.profileBadge}
-            onPress={() => navigation.navigate('Tabs', { screen: 'Profil' })}
-          >
-            <Avatar initials={salma.initials} tone={salma.tone} variant="ring" size={48} />
-            <View>
-              <Text variant="caption" color={colors.ink3}>
-                Bonsoir
-              </Text>
-              <Text variant="headline" style={styles.userName}>
-                Salma
-              </Text>
-            </View>
-          </Pressable>
-
-          <View style={styles.bellWrapper}>
-            <IconButton
-              icon={Bell}
-              variant="surface"
-              iconSize={20}
-              accessibilityLabel="Notifications"
-              onPress={() => navigation.navigate('Notifications')}
-            />
-            <View style={styles.unreadDot} />
-          </View>
-        </View>
-
+        showsVerticalScrollIndicator={false}>
         {/* Onglets : Pour toi / Abonnements */}
         <View style={styles.tabsRow}>
           <UnderlineTabs
@@ -93,16 +100,14 @@ export function HomeScreen() {
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.booksScroll}
-          >
+            contentContainerStyle={styles.booksScroll}>
             {forYouBooks.map(({ book, rating }) => (
               <Pressable
                 key={book.id}
                 style={styles.bookCard}
                 onPress={() => navigation.navigate('Livre', { bookId: book.id })}
                 accessibilityRole="button"
-                accessibilityLabel={`${book.title} par ${book.author}`}
-              >
+                accessibilityLabel={`${book.title} par ${book.author}`}>
                 <BookCover book={book} width={100} height={145} />
                 <Text variant="bodySm" weight="semibold" numberOfLines={1} style={styles.bookTitle}>
                   {book.title}
@@ -123,8 +128,7 @@ export function HomeScreen() {
           <Card
             onPress={() => navigation.navigate('Avis', { bookId: reviewBook.id })}
             accessibilityLabel="Voir l'avis de Yassine El Amrani"
-            style={styles.postCard}
-          >
+            style={styles.postCard}>
             {/* Header du post */}
             <View style={styles.postHeader}>
               <View style={styles.postAuthor}>
@@ -136,7 +140,12 @@ export function HomeScreen() {
                   </Text>
                 </View>
               </View>
-              <IconButton icon={MoreHorizontal} variant="plain" iconSize={18} accessibilityLabel="Options" />
+              <IconButton
+                icon={MoreHorizontal}
+                variant="plain"
+                iconSize={18}
+                accessibilityLabel="Options"
+              />
             </View>
 
             {/* Fiche livre miniature */}
@@ -160,7 +169,8 @@ export function HomeScreen() {
 
             {/* Extrait de l'avis */}
             <Text variant="body" color={colors.ink} style={styles.postQuote}>
-              Un thriller domestique glaçant. Slimani installe le malaise dès la première phrase et ne lâche plus le lecteur jusqu'à la dernière page.
+              Un thriller domestique glaçant. Slimani installe le malaise dès la première phrase et
+              ne lâche plus le lecteur jusqu'à la dernière page.
             </Text>
 
             {/* Actions du post */}
@@ -169,8 +179,7 @@ export function HomeScreen() {
                 <Pressable
                   onPress={() => setLiked((prev) => !prev)}
                   style={styles.actionBtn}
-                  accessibilityRole="button"
-                >
+                  accessibilityRole="button">
                   <Heart
                     size={18}
                     color={liked ? colors.like : colors.ink3}
@@ -192,8 +201,7 @@ export function HomeScreen() {
               <Pressable
                 onPress={() => setBookmarked((prev) => !prev)}
                 accessibilityRole="button"
-                accessibilityLabel="Enregistrer"
-              >
+                accessibilityLabel="Enregistrer">
                 <Bookmark
                   size={18}
                   color={bookmarked ? colors.lavender : colors.ink3}
@@ -209,8 +217,7 @@ export function HomeScreen() {
           <Card
             onPress={() => {}}
             accessibilityLabel="Lire l'article sur Camus"
-            style={styles.articleCard}
-          >
+            style={styles.articleCard}>
             <View style={styles.articleBadge}>
               <FileText size={13} color={colors.online} />
               <Text variant="overline" color={colors.online}>
@@ -231,13 +238,7 @@ const styles = StyleSheet.create({
   container: {
     paddingTop: 12,
   },
-  topHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: layout.screenMargin,
-    marginBottom: 12,
-  },
+
   profileBadge: {
     flexDirection: 'row',
     alignItems: 'center',
