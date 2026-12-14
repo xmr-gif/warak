@@ -24,6 +24,7 @@ export type RootStackParamList = {
   NouvellePublication: { bookId?: string } | undefined;
   Livre: { bookId?: string };
   Avis: { bookId?: string; reviewId?: string } | undefined;
+  LayoutPreview: undefined;
 };
 
 export type RootScreenProps<T extends keyof RootStackParamList> = NativeStackScreenProps<RootStackParamList, T>;

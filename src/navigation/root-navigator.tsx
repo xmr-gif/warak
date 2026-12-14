@@ -16,6 +16,7 @@ import { NewPostModal } from '@/screens/new-post/new-post-modal';
 import { NotificationsScreen } from '@/screens/notifications/notifications-screen';
 import { ProfileScreen } from '@/screens/profile/profile-screen';
 import { ReviewScreen } from '@/screens/review/review-screen';
+import { ScreenLayout } from '@/layout';
 import { colors } from '@/theme';
 import { TabBar } from './tab-bar';
 import type { RootStackParamList, TabParamList } from './types';
@@ -73,6 +74,7 @@ export function RootNavigator() {
       />
       <Stack.Screen name="Livre" component={BookDetailScreen} />
       <Stack.Screen name="Avis" component={ReviewScreen} />
+      <Stack.Screen name="LayoutPreview" component={ScreenLayout} />
     </Stack.Navigator>
   );
 }
@@ -114,6 +116,7 @@ export const linking: LinkingOptions<RootStackParamList> = {
       NouvellePublication: 'publier',
       Livre: 'livres/:bookId',
       Avis: 'avis',
+      LayoutPreview: 'layout',
     },
   },
 };

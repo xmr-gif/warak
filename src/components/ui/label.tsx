@@ -25,6 +25,7 @@ function Label({
       onPressOut={onPressOut}
     >
       <LabelPrimitive.Text
+        style={{ color: '#F4F2FB' }}
         className={cn(
           'text-foreground text-[13px] font-medium leading-[18px]',
           Platform.select({ web: 'leading-none' }),

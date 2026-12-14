@@ -1,4 +1,13 @@
+import { useEffect } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withDelay,
+  withTiming,
+} from 'react-native-reanimated';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -15,13 +24,37 @@ import { colors, layout } from '@/theme';
 export function WelcomeScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const insets = useSafeAreaInsets();
+  const reducedMotion = useReducedMotion();
+
+  const copyProgress = useSharedValue(reducedMotion ? 1 : 0);
+  const actionsProgress = useSharedValue(reducedMotion ? 1 : 0);
+
+  useEffect(() => {
+    if (reducedMotion) return;
+    const timing = { duration: 420, easing: Easing.out(Easing.cubic) };
+    copyProgress.value = withDelay(180, withTiming(1, timing));
+    actionsProgress.value = withDelay(280, withTiming(1, timing));
+  }, [reducedMotion, copyProgress, actionsProgress]);
+
+  const copyStyle = useAnimatedStyle(() => ({
+    opacity: copyProgress.value,
+    transform: [{ translateY: (1 - copyProgress.value) * 12 }],
+  }));
+
+  const actionsStyle = useAnimatedStyle(() => ({
+    opacity: actionsProgress.value,
+    transform: [{ translateY: (1 - actionsProgress.value) * 10 }],
+  }));
 
   return (
     <Screen halo="top">
       <ScrollView
         contentContainerStyle={[
           styles.container,
-          { paddingTop: Math.max(insets.top, 16), paddingBottom: Math.max(insets.bottom, 24) },
+          {
+            paddingTop: Math.max(insets.top, 20),
+            paddingBottom: Math.max(insets.bottom, 24),
+          },
         ]}
         showsVerticalScrollIndicator={false}
       >
@@ -30,24 +63,25 @@ export function WelcomeScreen() {
           <BrandHeader size={28} />
         </View>
 
-        {/* Vitrine des 3 livres avec étagement 3D */}
+        {/* Vitrine éditoriale des 3 livres (sans inclinaison, symétrique) */}
         <BookShowcase />
 
-        {/* Accroche */}
-        <View style={styles.textSection}>
+        {/* Accroche sobre et directe */}
+        <Animated.View style={[styles.textSection, copyStyle]}>
           <Text variant="display" style={styles.heroTitle}>
             {'Découvre.\nPartage.\nÉchange.'}
           </Text>
           <Text variant="body" color={colors.ink2} style={styles.heroSubtitle}>
-            {"Trouve ta prochaine lecture selon tes centres d'intérêt et rejoins une communauté de lecteurs passionnés."}
+            Des lectures choisies pour toi, des clubs vivants et des avis sans filtre.
           </Text>
-        </View>
+        </Animated.View>
 
         {/* Boutons d'action (variants unifiés reactnativereusables) */}
-        <View style={styles.actions}>
+        <Animated.View style={[styles.actions, actionsStyle]}>
           <Button
             variant="default"
             size="default"
+            className="w-full"
             onPress={() => navigation.navigate('Register')}
             accessibilityLabel="Créer un compte"
           >
@@ -56,12 +90,13 @@ export function WelcomeScreen() {
           <Button
             variant="secondary"
             size="default"
+            className="w-full"
             onPress={() => navigation.navigate('Login')}
             accessibilityLabel="Se connecter"
           >
             <UIText>J'ai déjà un compte</UIText>
           </Button>
-        </View>
+        </Animated.View>
       </ScrollView>
     </Screen>
   );
@@ -75,14 +110,16 @@ const styles = StyleSheet.create({
   },
   topBar: {
     alignItems: 'center',
-    marginVertical: 12,
+    marginTop: 4,
+    marginBottom: 8,
   },
   textSection: {
-    marginVertical: 8,
+    marginVertical: 12,
   },
   heroTitle: {
-    fontSize: 38,
-    lineHeight: 42,
+    fontSize: 40,
+    lineHeight: 44,
+    letterSpacing: -0.6,
   },
   heroSubtitle: {
     marginTop: 12,
