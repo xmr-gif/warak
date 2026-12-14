@@ -1,6 +1,6 @@
 ---
 name: warak-ui-primitives
-description: Always prioritize installing and using ready-to-use components from https://reactnativereusables.com/ (via @rn-primitives + cva + uniwind) instead of hand-coding custom UI components. Read this before creating or modifying any screen or UI component in Warak.
+description: Always prioritize installing and using ready-to-use components from https://reactnativereusables.com/ (via @rn-primitives + cva + uniwind) instead of hand-coding custom UI components, and keep screen headers fixed above scrolling content. Read this before creating or modifying any screen or UI component in Warak.
 ---
 
 # Warak UI — React Native Reusables First
@@ -91,9 +91,37 @@ When a component needs a new visual style (e.g. a new `Button`, `Badge`, or `Inp
 
 ---
 
-## 5. Checklist Before Opening a PR
+## 5. Scrolling Screens: Keep the Header Fixed
+
+**Rule:** On any screen whose content scrolls, the screen header (title, avatar, top-right actions such as `+` or the bell) stays fixed at the top. Only the content below it scrolls.
+
+- Put the header **outside** the `ScrollView` / `FlatList`, as its first sibling inside `<Screen>`.
+- Build it with **`ScreenHeader`** (`@/components/screen-header`): it sits below the top safe area (notch, status bar), so a fixed header never ends up under the clock and battery.
+- Everything else (search bar, tabs, filters, lists, sections) goes **inside** the `ScrollView`.
+- Applied on **Accueil** (`home-screen.tsx`), **Explorer** (`explorer-screen.tsx`) and **Clubs** (`clubs-screen.tsx`). Follow the same pattern on every new scrolling screen.
+
+```tsx
+<Screen halo="top">
+  {/* Fixed header: stays at the top while the content scrolls. */}
+  <ScreenHeader style={{ justifyContent: 'space-between' }}>
+    <Text variant="title" accessibilityRole="header">Clubs</Text>
+    <IconButton icon={Plus} variant="accent" accessibilityLabel="Créer un club" onPress={onCreate} />
+  </ScreenHeader>
+
+  <ScrollView contentContainerStyle={{ paddingBottom: tabBarSpace + 24 }}>
+    {/* search, tabs, lists… */}
+  </ScrollView>
+</Screen>
+```
+
+❌ Do not put the header inside the `ScrollView`: it scrolls away with the content.
+
+---
+
+## 6. Checklist Before Opening a PR
 
 1. **No hand-coded primitives** — did you check `reactnativereusables.com` and run `npx @react-native-reusables/cli@latest add <component>` before writing custom UI?
 2. **Use `cva` variants** for style variations rather than duplicating components.
 3. **Use `cn()`** for all `className` composition.
-4. **Run `npx tsc --noEmit`** and confirm 0 TypeScript errors.
+4. **Fixed header on scrolling screens** — is the header outside the `ScrollView`, built with `ScreenHeader`?
+5. **Run `npx tsc --noEmit`** and confirm 0 TypeScript errors.
