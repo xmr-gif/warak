@@ -1,7 +1,7 @@
 import { useState, type ComponentRef, type Ref } from 'react';
 import { TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
 
-import { colors, fonts, layout, radius, shadows } from '@/theme';
+import { colors, sans, layout, radius, shadows } from '@/theme';
 import type { IconComponent } from './button';
 
 type Props = Omit<TextInputProps, 'style'> & {
@@ -61,7 +61,7 @@ export function TextField({
           setFocused(false);
           onBlur?.(e);
         }}
-        style={{ flex: 1, height: '100%', fontFamily: fonts.regular, fontSize: 15, color: colors.ink, padding: 0 }}
+        style={{ flex: 1, height: '100%', ...sans.regular, fontSize: 15, color: colors.ink, padding: 0 }}
       />
     </View>
   );

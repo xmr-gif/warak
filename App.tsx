@@ -8,8 +8,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import { useFonts } from 'expo-font';
-import { Fraunces_500Medium, Fraunces_600SemiBold } from '@expo-google-fonts/fraunces';
-import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold } from '@expo-google-fonts/inter';
+import { Spectral_500Medium, Spectral_600SemiBold } from '@expo-google-fonts/spectral';
 
 import { ClubsProvider } from '@/data/clubs-store';
 import { linking, navigationTheme, RootNavigator } from '@/navigation/root-navigator';
@@ -20,12 +19,8 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 /** Point d'entrée : polices, zone sûre, état des clubs, portails et navigation (onglets + pile). */
 export default function App() {
   const [fontsLoaded, fontError] = useFonts({
-    Fraunces_500Medium,
-    Fraunces_600SemiBold,
-    Inter_400Regular,
-    Inter_500Medium,
-    Inter_600SemiBold,
-    Inter_700Bold,
+    Spectral_500Medium,
+    Spectral_600SemiBold,
   });
   const ready = fontsLoaded || fontError != null;
 

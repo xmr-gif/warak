@@ -25,7 +25,7 @@ export function Text({
 }: TextProps) {
   const base = type[variant];
   const family = weight
-    ? serifFamilies.includes(base.fontFamily)
+    ? 'fontFamily' in base && serifFamilies.includes(base.fontFamily as string)
       ? weights[weight].serif
       : weights[weight].sans
     : undefined;
@@ -37,7 +37,7 @@ export function Text({
       style={[
         base,
         { color },
-        family ? { fontFamily: family } : null,
+        family,
         align ? { textAlign: align } : null,
         style,
       ]}

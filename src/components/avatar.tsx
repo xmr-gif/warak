@@ -1,6 +1,6 @@
 import { Text as RNText, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { categoryGradients, colors, fonts, gradients, type Category } from '@/theme';
+import { categoryGradients, colors, sans, gradients, type Category } from '@/theme';
 import type { IconComponent } from './button';
 import { Gradient } from './gradient';
 
@@ -43,7 +43,7 @@ export function Avatar({
   const initialsText = (color: string) => (
     <RNText
       allowFontScaling={false}
-      style={{ fontFamily: size >= 64 ? fonts.bold : fonts.semiBold, fontSize, color }}
+      style={{ ...(size >= 64 ? sans.bold : sans.semiBold), fontSize, color }}
     >
       {initials}
     </RNText>

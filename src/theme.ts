@@ -6,7 +6,7 @@
  * « Design system » du PDF. Les composants importent ces tokens ; les écrans
  * importent les composants. Aucune couleur ni taille en dur ailleurs.
  */
-import type { TextStyle } from 'react-native';
+import { Platform, type TextStyle } from 'react-native';
 
 /* ------------------------------------------------------------------ */
 /* Couleurs                                                            */
@@ -95,52 +95,61 @@ export const gradients = {
 
 /** Noms des fichiers chargés dans App.tsx (@expo-google-fonts). */
 export const fonts = {
-  serif: 'Fraunces_500Medium',
-  serifSemiBold: 'Fraunces_600SemiBold',
-  regular: 'Inter_400Regular',
-  medium: 'Inter_500Medium',
-  semiBold: 'Inter_600SemiBold',
-  bold: 'Inter_700Bold',
+  serif: 'Spectral_500Medium',
+  serifSemiBold: 'Spectral_600SemiBold',
+} as const;
+
+const systemSansFamily = Platform.select({
+  ios: undefined, // iOS utilise nativement SF Pro (San Francisco) avec le bon optical sizing
+  android: 'Roboto',
+  web: '-apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", Roboto, system-ui, sans-serif',
+});
+
+/** Police système sans-serif (iOS : SF Pro, Android : Roboto), comme l'app Substack. */
+export const sans = {
+  regular: { fontFamily: systemSansFamily, fontWeight: '400' },
+  medium: { fontFamily: systemSansFamily, fontWeight: '500' },
+  semiBold: { fontFamily: systemSansFamily, fontWeight: '600' },
+  bold: { fontFamily: systemSansFamily, fontWeight: '700' },
 } as const;
 
 /**
- * Styles de texte. Les six premiers Inter et les trois Fraunces de la planche
- * sont repris tels quels ; les autres sont relevés sur les écrans.
- * Avec des polices statiques, la graisse passe par `fontFamily`, jamais par `fontWeight`.
+ * Styles de texte : police système sans-serif (SF Pro sur iOS, Roboto sur Android)
+ * sur toute l'interface, comme dans l'app Substack.
  */
 export const type = {
-  display: { fontFamily: fonts.serif, fontSize: 42, lineHeight: 44 }, // Display
-  title: { fontFamily: fonts.serif, fontSize: 32, lineHeight: 35 }, // Titre écran
-  headline: { fontFamily: fonts.serif, fontSize: 26, lineHeight: 30 }, // Titre compact : fiche club, Notifications
-  headlineSm: { fontFamily: fonts.serif, fontSize: 24, lineHeight: 28 }, // Nom sur le profil
-  section: { fontFamily: fonts.serif, fontSize: 20, lineHeight: 24 }, // Titre de section
-  cardTitle: { fontFamily: fonts.serif, fontSize: 18, lineHeight: 22 }, // Titre dans une carte
+  display: { ...sans.bold, fontSize: 40, lineHeight: 44, letterSpacing: -0.8 }, // Display
+  title: { ...sans.bold, fontSize: 30, lineHeight: 34, letterSpacing: -0.6 }, // Titre écran
+  headline: { ...sans.bold, fontSize: 24, lineHeight: 28, letterSpacing: -0.4 }, // Titre compact
+  headlineSm: { ...sans.bold, fontSize: 22, lineHeight: 26, letterSpacing: -0.3 }, // Nom sur le profil
+  section: { ...sans.bold, fontSize: 20, lineHeight: 24, letterSpacing: -0.3 }, // Titre de section
+  cardTitle: { ...sans.bold, fontSize: 18, lineHeight: 22, letterSpacing: -0.2 }, // Titre dans une carte
 
-  button: { fontFamily: fonts.semiBold, fontSize: 16, lineHeight: 20 }, // Bouton, nom de club
-  bodyStrong: { fontFamily: fonts.semiBold, fontSize: 15, lineHeight: 20 }, // Titre de fil, onglets
-  body: { fontFamily: fonts.regular, fontSize: 15, lineHeight: 23 }, // Texte courant
-  bodySm: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20 }, // Bulles, notifications, bio
-  label: { fontFamily: fonts.medium, fontSize: 13, lineHeight: 18 }, // Label, méta
-  caption: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 16 }, // Légende, horodatage
+  button: { ...sans.semiBold, fontSize: 16, lineHeight: 20 }, // Bouton, nom de club
+  bodyStrong: { ...sans.semiBold, fontSize: 15, lineHeight: 20 }, // Titre de fil, onglets
+  body: { ...sans.regular, fontSize: 15, lineHeight: 23 }, // Texte courant
+  bodySm: { ...sans.regular, fontSize: 14, lineHeight: 20 }, // Bulles, notifications, bio
+  label: { ...sans.medium, fontSize: 13, lineHeight: 18 }, // Label, méta
+  caption: { ...sans.regular, fontSize: 12, lineHeight: 16 }, // Légende, horodatage
   overline: {
-    fontFamily: fonts.semiBold,
+    ...sans.semiBold,
     fontSize: 11,
     lineHeight: 14,
     letterSpacing: 1.54, // +14 %
     textTransform: 'uppercase',
   }, // Surtitre
-  tab: { fontFamily: fonts.medium, fontSize: 11, lineHeight: 14 }, // Libellés de la barre d'onglets
-  stat: { fontFamily: fonts.bold, fontSize: 22, lineHeight: 26 }, // Chiffres du profil
+  tab: { ...sans.medium, fontSize: 11, lineHeight: 14 }, // Libellés de la barre d'onglets
+  stat: { ...sans.bold, fontSize: 22, lineHeight: 26 }, // Chiffres du profil
 } as const satisfies Record<string, TextStyle>;
 
 export type TextVariant = keyof typeof type;
 
 /** Changer la graisse d'un style sans changer sa taille. */
 export const weights = {
-  regular: { sans: fonts.regular, serif: fonts.serif },
-  medium: { sans: fonts.medium, serif: fonts.serif },
-  semibold: { sans: fonts.semiBold, serif: fonts.serifSemiBold },
-  bold: { sans: fonts.bold, serif: fonts.serifSemiBold },
+  regular: { sans: sans.regular, serif: { fontFamily: fonts.serif } },
+  medium: { sans: sans.medium, serif: { fontFamily: fonts.serif } },
+  semibold: { sans: sans.semiBold, serif: { fontFamily: fonts.serifSemiBold } },
+  bold: { sans: sans.bold, serif: { fontFamily: fonts.serifSemiBold } },
 } as const;
 
 export type Weight = keyof typeof weights;

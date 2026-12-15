@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import Svg, { Circle, Defs, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 import type { Book } from '@/data/mock';
-import { colors, fonts, radius } from '@/theme';
+import { colors, fonts, sans, radius } from '@/theme';
 import { Gradient } from './gradient';
 
 const RATIO = 0.7; // largeur / hauteur des couvertures
@@ -75,7 +75,7 @@ function CoverText({ book, width }: { book: Book; width: number }) {
         allowFontScaling={false}
         numberOfLines={1}
         style={{
-          fontFamily: fonts.semiBold,
+          ...sans.semiBold,
           fontSize: authorSize,
           letterSpacing: authorSize * 0.08,
           textTransform: 'uppercase',

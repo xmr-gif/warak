@@ -22,7 +22,7 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Text as UIText } from '@/components/ui/text';
 import { books } from '@/data/mock';
-import { colors, fonts, layout, radius } from '@/theme';
+import { colors, sans, layout, radius } from '@/theme';
 
 export function NewPostModal() {
   const navigation = useNavigation();
@@ -273,7 +273,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   textArea: {
-    fontFamily: fonts.regular,
+    ...sans.regular,
     fontSize: 15,
     color: colors.ink,
     lineHeight: 22,
