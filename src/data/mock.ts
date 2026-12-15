@@ -485,6 +485,137 @@ export const profile = {
 };
 
 /* ------------------------------------------------------------------ */
+/* Passages (citations & extraits partagés par les clubs et lecteurs)  */
+/* ------------------------------------------------------------------ */
+
+export type Passage = {
+  id: string;
+  bookId: string;
+  quote: string;
+  pageLabel?: string;
+  note?: string;
+  time: string;
+  spoiler?: boolean;
+  likes: number;
+};
+
+export type PassageGroup = {
+  id: string;
+  sourceKind: 'club' | 'person';
+  sourceId: string;
+  passages: Passage[];
+};
+
+export const initialPassageGroups: PassageGroup[] = [
+  {
+    id: 'pg-nuits-sf',
+    sourceKind: 'club',
+    sourceId: 'nuits-sf',
+    passages: [
+      {
+        id: 'p1',
+        bookId: 'fondation',
+        quote: 'La violence est le dernier refuge de l’incompétence.',
+        pageLabel: 'Chapitre 4 · p. 62',
+        note: 'La réplique culte de Salvor Hardin qu’on débat ce soir dans le club.',
+        time: 'il y a 20 min',
+        likes: 42,
+      },
+      {
+        id: 'p2',
+        bookId: 'solaris',
+        quote: 'Nous n’avons pas besoin d’autres mondes. Nous avons besoin de miroirs.',
+        pageLabel: 'Chapitre 6 · p. 114',
+        note: 'Un passage qui résume tout le vertige de Lem.',
+        time: 'il y a 2 h',
+        likes: 29,
+      },
+    ],
+  },
+  {
+    id: 'pg-yassine',
+    sourceKind: 'person',
+    sourceId: 'yassine',
+    passages: [
+      {
+        id: 'p3',
+        bookId: 'chanson-douce',
+        quote: 'Le bébé est mort. Il a suffi de quelques secondes. Le médecin a assuré qu’il n’avait pas souffert.',
+        pageLabel: 'Page 13 · Ouverture',
+        note: 'La première phrase la plus glaçante que j’aie lue cette année.',
+        time: 'il y a 45 min',
+        likes: 34,
+      },
+      {
+        id: 'p4',
+        bookId: 'dune',
+        quote: 'Je ne connaîtrai pas la peur, car la peur tue l’esprit.',
+        pageLabel: 'Livre I · p. 19',
+        time: 'il y a 3 h',
+        likes: 51,
+      },
+    ],
+  },
+  {
+    id: 'pg-maghreb',
+    sourceKind: 'club',
+    sourceId: 'plumes-maghreb',
+    passages: [
+      {
+        id: 'p5',
+        bookId: 'pain-nu',
+        quote: 'Écrire, c’est déjà résister à l’oubli et à la faim.',
+        pageLabel: 'Préface · p. 11',
+        note: 'Notre lecture de la semaine — un texte d’une force rare.',
+        time: 'il y a 1 h',
+        likes: 38,
+      },
+      {
+        id: 'p6',
+        bookId: 'nuit-sacree',
+        quote: 'La vérité est parfois un miroir brisé dont chacun garde un éclat dans la main.',
+        pageLabel: 'Chapitre 12 · p. 188',
+        note: 'Attention si vous n’avez pas encore fini la deuxième partie.',
+        time: 'il y a 4 h',
+        spoiler: true,
+        likes: 19,
+      },
+    ],
+  },
+  {
+    id: 'pg-imane',
+    sourceKind: 'person',
+    sourceId: 'imane',
+    passages: [
+      {
+        id: 'p7',
+        bookId: 'etranger',
+        quote: 'Au milieu de l’hiver, j’ai découvert en moi un invincible été.',
+        pageLabel: 'Note de lecture',
+        note: 'Relire Camus en fin de soirée fait toujours du bien.',
+        time: 'il y a 3 h',
+        likes: 64,
+      },
+    ],
+  },
+  {
+    id: 'pg-philo',
+    sourceKind: 'club',
+    sourceId: 'philo-dimanche',
+    passages: [
+      {
+        id: 'p8',
+        bookId: 'monde-sophie',
+        quote: 'Pour devenir un bon philosophe, une seule condition est requise : la capacité de s’étonner.',
+        pageLabel: 'Le chapeau du magicien · p. 28',
+        time: 'il y a 5 h',
+        likes: 27,
+      },
+    ],
+  },
+];
+
+/* ------------------------------------------------------------------ */
 /* Utilitaires                                                         */
 /* ------------------------------------------------------------------ */
 

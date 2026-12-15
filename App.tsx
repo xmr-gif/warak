@@ -2,7 +2,7 @@ import './global.css';
 
 import { useEffect } from 'react';
 import { View } from 'react-native';
-import { NavigationContainer } from '@react-navigation/native';
+import { DarkTheme, DefaultTheme, NavigationContainer } from '@react-navigation/native';
 import { PortalHost } from '@rn-primitives/portal';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
@@ -11,7 +11,10 @@ import { useFonts } from 'expo-font';
 import { Spectral_500Medium, Spectral_600SemiBold } from '@expo-google-fonts/spectral';
 
 import { ClubsProvider } from '@/data/clubs-store';
-import { linking, navigationTheme, RootNavigator } from '@/navigation/root-navigator';
+import { PassagesProvider } from '@/data/passages-store';
+import { ProfileProvider } from '@/data/profile-store';
+import { ThemeProvider, useAppTheme } from '@/data/theme-store';
+import { linking, RootNavigator } from '@/navigation/root-navigator';
 import { colors } from '@/theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -31,14 +34,41 @@ export default function App() {
   if (!ready) return <View style={{ flex: 1, backgroundColor: colors.bg }} />;
 
   return (
-    <SafeAreaProvider style={{ backgroundColor: colors.bg }}>
-      <ClubsProvider>
-        <NavigationContainer theme={navigationTheme} linking={linking}>
-          <StatusBar style="light" />
-          <RootNavigator />
-          <PortalHost />
-        </NavigationContainer>
-      </ClubsProvider>
+    <ThemeProvider>
+      <ProfileProvider>
+        <ClubsProvider>
+          <PassagesProvider>
+            <AppShell />
+          </PassagesProvider>
+        </ClubsProvider>
+      </ProfileProvider>
+    </ThemeProvider>
+  );
+}
+
+function AppShell() {
+  const { mode, palette } = useAppTheme();
+  const baseTheme = mode === 'dark' ? DarkTheme : DefaultTheme;
+  const navTheme = {
+    ...baseTheme,
+    colors: {
+      ...baseTheme.colors,
+      background: palette.bg,
+      card: palette.bg,
+      primary: palette.lavender,
+      text: palette.ink,
+      border: palette.line,
+      notification: colors.like,
+    },
+  };
+
+  return (
+    <SafeAreaProvider style={{ backgroundColor: palette.bg }}>
+      <NavigationContainer theme={navTheme} linking={linking}>
+        <StatusBar style={mode === 'dark' ? 'light' : 'dark'} />
+        <RootNavigator />
+        <PortalHost />
+      </NavigationContainer>
     </SafeAreaProvider>
   );
 }
