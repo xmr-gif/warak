@@ -1,26 +1,30 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Modal, Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
-  Bell,
   Bookmark,
+  Check,
   FileText,
   Heart,
   MessageCircle,
   MoreHorizontal,
+  Search,
   Star,
 } from 'lucide-react-native';
 
 import { Avatar } from '@/components/avatar';
 import { BookCover } from '@/components/book-cover';
+import { WarakLogo } from '@/components/brand-header';
 import { Card } from '@/components/card';
+import { Glass, GlassIconButton, HeaderProfileButton } from '@/components/glass';
 import { Screen } from '@/components/halo';
 import { IconButton } from '@/components/icon-button';
-import { ScreenHeader } from '@/components/screen-header';
+import { ScreenHeader, useHeaderScroll } from '@/components/screen-header';
 import { SectionHeader } from '@/components/section-header';
 import { Text } from '@/components/text';
-import { UnderlineTabs } from '@/components/underline-tabs';
 import { books, people } from '@/data/mock';
 import { useTabBarSpace } from '@/navigation/tab-bar';
 import type { RootStackParamList } from '@/navigation/types';
@@ -33,67 +37,121 @@ const forYouBooks = [
   { book: books.etranger, rating: '4,5' },
 ];
 
+const followingBooks = [
+  { book: books['pain-nu'], rating: '4,6' },
+  { book: books['nuit-sacree'], rating: '4,3' },
+  { book: books.dune, rating: '4,7' },
+  { book: books.solaris, rating: '4,4' },
+];
+
 export function HomeScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const insets = useSafeAreaInsets();
   const tabBarSpace = useTabBarSpace();
+  const { scrollY, scrollHandler, headerSpace } = useHeaderScroll(false);
 
   const [activeTab, setActiveTab] = useState<'pour-toi' | 'abonnements'>('pour-toi');
+  const [feedMenuOpen, setFeedMenuOpen] = useState(false);
+  const [postMenuOpen, setPostMenuOpen] = useState(false);
+  const [postHidden, setPostHidden] = useState(false);
   const [liked, setLiked] = useState(false);
   const [bookmarked, setBookmarked] = useState(false);
 
-  const salma = people.salma;
+  const visibleBooks = activeTab === 'pour-toi' ? forYouBooks : followingBooks;
+
   const yassine = people.yassine;
   const reviewBook = books['chanson-douce'];
 
   return (
     <Screen halo="top">
-      {/* En-tête fixe : Salma + Cloche notifications, reste en haut pendant le défilement. */}
-      <ScreenHeader style={{ justifyContent: 'space-between' }}>
+      {/* En-tête fixe : logo circulaire (menu Pour toi / Abonnements) + boutons vitrés séparés. */}
+      <ScreenHeader scrollY={scrollY} style={{ justifyContent: 'space-between' }}>
         <Pressable
-          style={styles.profileBadge}
-          onPress={() => navigation.navigate('Tabs', { screen: 'Profil' })}>
-          <Avatar initials={salma.initials} tone={salma.tone} variant="ring" size={48} />
-          <View>
-            <Text variant="caption" color={colors.ink3}>
-              Bonsoir
-            </Text>
-            <Text variant="headline" style={styles.userName}>
-              Salma
-            </Text>
-          </View>
+          accessibilityRole="button"
+          accessibilityLabel="Changer de fil : Pour toi ou Abonnements"
+          onPress={() => setFeedMenuOpen((prev) => !prev)}
+          style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
+        >
+          <Glass radius={22} style={styles.logoButton}>
+            <WarakLogo size={24} />
+          </Glass>
         </Pressable>
 
-        <View style={styles.bellWrapper}>
-          <IconButton
-            icon={Bell}
-            variant="surface"
-            iconSize={20}
-            accessibilityLabel="Notifications"
-            onPress={() => navigation.navigate('Notifications')}
+        <View style={styles.headerActions}>
+          <GlassIconButton
+            icon={Search}
+            accessibilityLabel="Explorer"
+            onPress={() => navigation.navigate('Tabs', { screen: 'Explorer' })}
           />
-          <View style={styles.unreadDot} />
+          <HeaderProfileButton />
         </View>
       </ScreenHeader>
 
-      <ScrollView
-        contentContainerStyle={[styles.container, { paddingBottom: tabBarSpace + 24 }]}
-        showsVerticalScrollIndicator={false}>
-        {/* Onglets : Pour toi / Abonnements */}
-        <View style={styles.tabsRow}>
-          <UnderlineTabs
-            tabs={[
-              { value: 'pour-toi', label: 'Pour toi' },
-              { value: 'abonnements', label: 'Abonnements' },
-            ]}
-            value={activeTab}
-            onChange={(val) => setActiveTab(val)}
-          />
-        </View>
+      <Modal
+        visible={feedMenuOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setFeedMenuOpen(false)}
+      >
+        <Pressable style={styles.menuBackdrop} onPress={() => setFeedMenuOpen(false)}>
+          <View style={[styles.menuAnchor, { top: headerSpace + 4, left: layout.screenMargin + insets.left }]}>
+            <Glass radius={20} strong style={styles.menuCard}>
+              {(
+                [
+                  { value: 'pour-toi', label: 'Pour toi' },
+                  { value: 'abonnements', label: 'Abonnements' },
+                ] as const
+              ).map((option, idx) => {
+                const selected = activeTab === option.value;
+                return (
+                  <Pressable
+                    key={option.value}
+                    accessibilityRole="menuitem"
+                    accessibilityState={{ selected }}
+                    onPress={() => {
+                      setActiveTab(option.value);
+                      setFeedMenuOpen(false);
+                    }}
+                    style={({ pressed }) => [
+                      styles.menuItem,
+                      idx > 0 && styles.menuItemBorder,
+                      { opacity: pressed ? 0.65 : 1 },
+                    ]}
+                  >
+                    <Text
+                      variant="bodyStrong"
+                      color={selected ? colors.lavender : colors.ink}
+                    >
+                      {option.label}
+                    </Text>
+                    {selected ? <Check size={17} color={colors.lavender} strokeWidth={2.4} /> : null}
+                  </Pressable>
+                );
+              })}
+            </Glass>
+          </View>
+        </Pressable>
+      </Modal>
 
-        {/* Section « Choisis pour toi » */}
+      <Animated.ScrollView
+        onScroll={scrollHandler}
+        scrollEventThrottle={16}
+        scrollIndicatorInsets={{ top: headerSpace }}
+        contentContainerStyle={[
+          styles.container,
+          {
+            paddingTop: headerSpace + 12,
+            paddingBottom: tabBarSpace + 24,
+            paddingLeft: insets.left,
+            paddingRight: insets.right,
+          },
+        ]}
+        showsVerticalScrollIndicator={false}>
+
+        {/* Section « Choisis pour toi » ou « Abonnements » */}
         <View style={styles.section}>
           <SectionHeader
-            title="Choisis pour toi"
+            title={activeTab === 'pour-toi' ? 'Choisis pour toi' : 'Abonnements'}
             actionLabel="Voir tout"
             onAction={() => navigation.navigate('Tabs', { screen: 'Explorer' })}
           />
@@ -101,7 +159,7 @@ export function HomeScreen() {
             horizontal
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.booksScroll}>
-            {forYouBooks.map(({ book, rating }) => (
+            {visibleBooks.map(({ book, rating }) => (
               <Pressable
                 key={book.id}
                 style={styles.bookCard}
@@ -124,6 +182,7 @@ export function HomeScreen() {
         </View>
 
         {/* Post du fil d'actualité : Yassine El Amrani */}
+        {!postHidden ? (
         <View style={styles.section}>
           <Card
             onPress={() => navigation.navigate('Avis', { bookId: reviewBook.id })}
@@ -145,6 +204,7 @@ export function HomeScreen() {
                 variant="plain"
                 iconSize={18}
                 accessibilityLabel="Options"
+                onPress={() => setPostMenuOpen(true)}
               />
             </View>
 
@@ -211,11 +271,12 @@ export function HomeScreen() {
             </View>
           </Card>
         </View>
+        ) : null}
 
         {/* Carte article */}
         <View style={styles.section}>
           <Card
-            onPress={() => {}}
+            onPress={() => navigation.navigate('Livre', { bookId: 'etranger' })}
             accessibilityLabel="Lire l'article sur Camus"
             style={styles.articleCard}>
             <View style={styles.articleBadge}>
@@ -229,7 +290,46 @@ export function HomeScreen() {
             </Text>
           </Card>
         </View>
-      </ScrollView>
+      </Animated.ScrollView>
+
+      <Modal visible={postMenuOpen} transparent animationType="fade" onRequestClose={() => setPostMenuOpen(false)}>
+        <Pressable
+          style={{ flex: 1, justifyContent: 'flex-end', padding: layout.screenMargin, paddingBottom: Math.max(insets.bottom, 20), backgroundColor: 'rgba(8,7,13,0.65)' }}
+          onPress={() => setPostMenuOpen(false)}
+        >
+          <Glass radius={24} strong style={{ paddingVertical: 6 }}>
+            <Pressable
+              onPress={() => {
+                setPostMenuOpen(false);
+                Share.share({ message: `Avis de ${yassine.name} sur « ${reviewBook.title} » sur Warak` });
+              }}
+              style={{ paddingHorizontal: 20, paddingVertical: 15 }}
+            >
+              <Text variant="bodyStrong">Partager la publication</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => {
+                setBookmarked((prev) => !prev);
+                setPostMenuOpen(false);
+              }}
+              style={{ paddingHorizontal: 20, paddingVertical: 15, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line }}
+            >
+              <Text variant="bodyStrong">{bookmarked ? 'Retirer des enregistrés' : 'Enregistrer'}</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => {
+                setPostHidden(true);
+                setPostMenuOpen(false);
+              }}
+              style={{ paddingHorizontal: 20, paddingVertical: 15, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line }}
+            >
+              <Text variant="bodyStrong" color={colors.like}>
+                Masquer cette publication
+              </Text>
+            </Pressable>
+          </Glass>
+        </Pressable>
+      </Modal>
     </Screen>
   );
 }
@@ -249,6 +349,38 @@ const styles = StyleSheet.create({
   },
   bellWrapper: {
     position: 'relative',
+  },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  logoButton: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  menuBackdrop: {
+    flex: 1,
+  },
+  menuAnchor: {
+    position: 'absolute',
+    width: 210,
+  },
+  menuCard: {
+    paddingVertical: 4,
+  },
+  menuItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingVertical: 13,
+  },
+  menuItemBorder: {
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.line,
   },
   unreadDot: {
     position: 'absolute',

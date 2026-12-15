@@ -23,9 +23,9 @@ type Tab = 'discussions' | 'lecture' | 'membres';
 
 /** Page 12 — Fiche d'un club. */
 export function ClubDetailScreen({ route, navigation }: RootScreenProps<'ClubDetail'>) {
-  const club = clubs[route.params.clubId];
   const insets = useSafeAreaInsets();
-  const { isMember, join, leave } = useClubs();
+  const { allClubs, isMember, join, leave } = useClubs();
+  const club = allClubs[route.params.clubId] ?? clubs[route.params.clubId];
   const member = isMember(club.id);
   const [tab, setTab] = useState<Tab>('discussions');
 

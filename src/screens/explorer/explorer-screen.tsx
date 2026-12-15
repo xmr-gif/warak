@@ -1,16 +1,18 @@
-import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { ChevronRight, Search, SlidersHorizontal, Star } from 'lucide-react-native';
+import { Check, ChevronRight, Search, SlidersHorizontal, Star, X } from 'lucide-react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BookCover } from '@/components/book-cover';
+import { Button } from '@/components/button';
 import { Card } from '@/components/card';
-import { FilterChip } from '@/components/chip';
+import { Glass, GlassIconButton, GlassTabs, HeaderProfileButton } from '@/components/glass';
 import { Gradient } from '@/components/gradient';
 import { Screen } from '@/components/halo';
-import { IconButton } from '@/components/icon-button';
-import { ScreenHeader } from '@/components/screen-header';
+import { ScreenHeader, useHeaderScroll } from '@/components/screen-header';
 import { SectionHeader } from '@/components/section-header';
 import { Text } from '@/components/text';
 import { TextField } from '@/components/text-field';
@@ -38,26 +40,81 @@ const themes: { id: string; label: string; count: string; category: Category }[]
 
 export function ExplorerScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
+  const insets = useSafeAreaInsets();
   const tabBarSpace = useTabBarSpace();
+  const { scrollY, scrollHandler, headerSpace } = useHeaderScroll(true);
 
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('pour-moi');
+  const [sortBy, setSortBy] = useState<'popular' | 'alpha'>('popular');
+  const [filterOpen, setFilterOpen] = useState(false);
 
   const trendingBook = books['nuit-sacree'];
 
+  const filteredBooks = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    let list = Object.values(books);
+    if (selectedCategory !== 'pour-moi') {
+      list = list.filter((b) => b.category === selectedCategory);
+    }
+    if (q) {
+      list = list.filter(
+        (b) => b.title.toLowerCase().includes(q) || b.author.toLowerCase().includes(q),
+      );
+    }
+    if (sortBy === 'alpha') {
+      list = [...list].sort((a, b) => a.title.localeCompare(b.title));
+    }
+    return list;
+  }, [search, selectedCategory, sortBy]);
+
+  const activeCategoryLabel =
+    filterCategories.find((c) => c.id === selectedCategory)?.label ?? 'Science-fiction';
+  const showFilteredGrid = search.trim().length > 0 || selectedCategory !== 'pour-moi' || sortBy !== 'popular';
+
   return (
     <Screen halo="top">
-      {/* Titre fixe : reste en haut pendant le défilement. */}
-      <ScreenHeader>
+      {/* Titre fixe + sections vitrées intégrées dans l'en-tête. */}
+      <ScreenHeader
+        scrollY={scrollY}
+        style={{ justifyContent: 'space-between' }}
+        bottom={
+          <GlassTabs
+            tabs={filterCategories.map((c) => ({ value: c.id, label: c.label }))}
+            value={selectedCategory}
+            onChange={setSelectedCategory}
+          />
+        }
+      >
         <Text variant="title" accessibilityRole="header">
           Explorer
         </Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <GlassIconButton
+            icon={SlidersHorizontal}
+            color={sortBy !== 'popular' || selectedCategory !== 'pour-moi' ? colors.lavender : colors.ink}
+            accessibilityLabel="Filtres"
+            onPress={() => setFilterOpen(true)}
+          />
+          <HeaderProfileButton />
+        </View>
       </ScreenHeader>
 
-      <ScrollView
-        contentContainerStyle={[styles.container, { paddingBottom: tabBarSpace + 24 }]}
+      <Animated.ScrollView
+        onScroll={scrollHandler}
+        scrollEventThrottle={16}
+        scrollIndicatorInsets={{ top: headerSpace }}
+        contentContainerStyle={[
+          styles.container,
+          {
+            paddingTop: headerSpace + 12,
+            paddingBottom: tabBarSpace + 24,
+            paddingLeft: insets.left,
+            paddingRight: insets.right,
+          },
+        ]}
         showsVerticalScrollIndicator={false}>
-        {/* Barre de recherche avec bouton filtre */}
+        {/* Barre de recherche */}
         <View style={styles.searchRow}>
           <View style={styles.searchInputWrap}>
             <TextField
@@ -65,32 +122,50 @@ export function ExplorerScreen() {
               value={search}
               onChangeText={setSearch}
               placeholder="Titre, auteur, thème..."
+              clearButtonMode="while-editing"
               height={48}
             />
           </View>
-          <IconButton
-            icon={SlidersHorizontal}
-            variant="surface"
-            iconSize={20}
-            accessibilityLabel="Filtres"
-            style={styles.filterBtn}
-          />
         </View>
 
-        {/* Chips de filtres */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.chipsRow}>
-          {filterCategories.map((c) => (
-            <FilterChip
-              key={c.id}
-              label={c.label}
-              active={selectedCategory === c.id}
-              onPress={() => setSelectedCategory(c.id)}
+        {showFilteredGrid ? (
+          <View style={styles.section}>
+            <SectionHeader
+              title={search.trim() ? `Résultats (${filteredBooks.length})` : activeCategoryLabel}
+              actionLabel="Réinitialiser"
+              onAction={() => {
+                setSearch('');
+                setSelectedCategory('pour-moi');
+                setSortBy('popular');
+              }}
             />
-          ))}
-        </ScrollView>
+            {filteredBooks.length > 0 ? (
+              <View style={styles.resultsGrid}>
+                {filteredBooks.map((book) => (
+                  <Pressable
+                    key={book.id}
+                    style={styles.resultItem}
+                    onPress={() => navigation.navigate('Livre', { bookId: book.id })}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${book.title} par ${book.author}`}
+                  >
+                    <BookCover book={book} width={104} height={150} />
+                    <Text variant="bodySm" weight="semibold" numberOfLines={1} style={styles.bookTitle}>
+                      {book.title}
+                    </Text>
+                    <Text variant="caption" color={colors.ink3} numberOfLines={1}>
+                      {book.author}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+            ) : (
+              <Text variant="bodySm" color={colors.ink3} align="center" style={{ paddingVertical: 28 }}>
+                Aucun livre trouvé pour cette recherche.
+              </Text>
+            )}
+          </View>
+        ) : null}
 
         {/* Tendance cette semaine */}
         <View style={styles.section}>
@@ -127,7 +202,7 @@ export function ExplorerScreen() {
 
         {/* Section Science-fiction */}
         <View style={styles.section}>
-          <SectionHeader title="Science-fiction" actionLabel="Voir tout" onAction={() => {}} />
+          <SectionHeader title="Science-fiction" actionLabel="Voir tout" onAction={() => setSelectedCategory('sf')} />
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
@@ -176,7 +251,72 @@ export function ExplorerScreen() {
             ))}
           </View>
         </View>
-      </ScrollView>
+      </Animated.ScrollView>
+
+      <Modal visible={filterOpen} transparent animationType="fade" onRequestClose={() => setFilterOpen(false)}>
+        <Pressable
+          style={{ flex: 1, justifyContent: 'center', paddingHorizontal: layout.screenMargin, backgroundColor: 'rgba(8,7,13,0.72)' }}
+          onPress={() => setFilterOpen(false)}
+        >
+          <Pressable onPress={() => {}}>
+            <Glass radius={26} strong style={{ padding: 20, gap: 16 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Text variant="headlineSm">Filtres et tri</Text>
+                <GlassIconButton icon={X} size={36} iconSize={18} accessibilityLabel="Fermer" onPress={() => setFilterOpen(false)} />
+              </View>
+
+              <View style={{ gap: 8 }}>
+                <Text variant="overline" color={colors.ink3}>
+                  Trier par
+                </Text>
+                {(
+                  [
+                    { value: 'popular', label: 'Tendances' },
+                    { value: 'alpha', label: 'Ordre alphabétique (A–Z)' },
+                  ] as const
+                ).map((opt) => {
+                  const selected = sortBy === opt.value;
+                  return (
+                    <Pressable
+                      key={opt.value}
+                      onPress={() => setSortBy(opt.value)}
+                      style={{
+                        flexDirection: 'row',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        paddingVertical: 10,
+                        paddingHorizontal: 14,
+                        borderRadius: 14,
+                        backgroundColor: selected ? 'rgba(201,184,255,0.14)' : colors.surface,
+                      }}
+                    >
+                      <Text variant="bodyStrong" color={selected ? colors.lavender : colors.ink}>
+                        {opt.label}
+                      </Text>
+                      {selected ? <Check size={17} color={colors.lavender} /> : null}
+                    </Pressable>
+                  );
+                })}
+              </View>
+
+              <View style={{ flexDirection: 'row', gap: 10 }}>
+                <Button
+                  title="Réinitialiser"
+                  variant="secondary"
+                  style={{ flex: 1 }}
+                  onPress={() => {
+                    setSelectedCategory('pour-moi');
+                    setSortBy('popular');
+                    setSearch('');
+                    setFilterOpen(false);
+                  }}
+                />
+                <Button title="Appliquer" style={{ flex: 1 }} onPress={() => setFilterOpen(false)} />
+              </View>
+            </Glass>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </Screen>
   );
 }
@@ -208,6 +348,16 @@ const styles = StyleSheet.create({
   },
   section: {
     marginBottom: 24,
+  },
+  resultsGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    paddingHorizontal: layout.screenMargin,
+    gap: 14,
+    marginTop: 12,
+  },
+  resultItem: {
+    width: 104,
   },
   trendingCard: {
     marginHorizontal: layout.screenMargin,

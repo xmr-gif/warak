@@ -1,67 +1,118 @@
 import { useMemo, useState } from 'react';
-import { Alert, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { useNavigation } from '@react-navigation/native';
-import { Plus, Search } from 'lucide-react-native';
+import { Plus, Search, X } from 'lucide-react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
+import { InterestChip } from '@/components/chip';
+import { Glass, GlassIconButton, GlassTabs, HeaderProfileButton } from '@/components/glass';
 import { Screen } from '@/components/halo';
-import { IconButton } from '@/components/icon-button';
-import { ScreenHeader } from '@/components/screen-header';
+import { ScreenHeader, useHeaderScroll } from '@/components/screen-header';
 import { SectionHeader } from '@/components/section-header';
-import { SegmentedControl } from '@/components/segmented-control';
 import { Text } from '@/components/text';
 import { TextField } from '@/components/text-field';
 import { useClubs } from '@/data/clubs-store';
-import { clubs, suggestedClubIds, type Club } from '@/data/mock';
+import { suggestedClubIds, type Club } from '@/data/mock';
 import { useTabBarSpace } from '@/navigation/tab-bar';
-import { colors, layout } from '@/theme';
+import { colors, layout, type Category } from '@/theme';
 import { ClubRow } from './club-row';
 import { SuggestionCard } from './suggestion-card';
 
 type Tab = 'mine' | 'discover';
 
+const CLUB_CATEGORIES: { value: Category; label: string }[] = [
+  { value: 'sf', label: 'Science-fiction' },
+  { value: 'philo', label: 'Philosophie' },
+  { value: 'classiques', label: 'Classiques' },
+  { value: 'psycho', label: 'Psychologie' },
+  { value: 'maghreb', label: 'Maghreb' },
+  { value: 'perso', label: 'Dév. perso' },
+];
+
 /** Page 11 — Clubs : mes clubs, découverte et suggestions. */
 export function ClubsScreen() {
   const navigation = useNavigation();
+  const insets = useSafeAreaInsets();
   const tabBarSpace = useTabBarSpace();
-  const { memberships, isMember, join, unreadOf } = useClubs();
+  const { scrollY, scrollHandler, headerSpace } = useHeaderScroll(true);
+  const { allClubs, memberships, isMember, join, createClub, unreadOf } = useClubs();
   const [tab, setTab] = useState<Tab>('mine');
   const [query, setQuery] = useState('');
+  const [createOpen, setCreateOpen] = useState(false);
+  const [newName, setNewName] = useState('');
+  const [newTopic, setNewTopic] = useState('');
+  const [newCategory, setNewCategory] = useState<Category>('sf');
 
   const visible = useMemo(() => {
     const source =
       tab === 'mine'
-        ? memberships.map((id) => clubs[id]).filter(Boolean)
-        : Object.values(clubs).filter((c) => !memberships.includes(c.id));
+        ? memberships.map((id) => allClubs[id]).filter(Boolean)
+        : Object.values(allClubs).filter((c) => !memberships.includes(c.id));
     const q = normalize(query);
     return q ? source.filter((c) => normalize(`${c.name} ${c.topic}`).includes(q)) : source;
-  }, [tab, memberships, query]);
+  }, [tab, allClubs, memberships, query]);
 
   const openClub = (club: Club) => navigation.navigate('ClubDetail', { clubId: club.id });
   const showSuggestions = tab === 'mine' && !query;
 
+  const handleCreateClub = () => {
+    if (!newName.trim()) return;
+    const created = createClub({ name: newName, topic: newTopic, category: newCategory });
+    setNewName('');
+    setNewTopic('');
+    setCreateOpen(false);
+    setTab('mine');
+    navigation.navigate('ClubDetail', { clubId: created.id });
+  };
+
   return (
     <Screen halo="topLeft">
-      {/* En-tête fixe : reste en haut pendant le défilement de la liste. */}
-      <ScreenHeader style={{ justifyContent: 'space-between' }}>
+      {/* En-tête fixe : bouton vitré + sections vitrées intégrées. */}
+      <ScreenHeader
+        scrollY={scrollY}
+        style={{ justifyContent: 'space-between' }}
+        bottom={
+          <GlassTabs
+            tabs={[
+              { value: 'mine', label: `Mes clubs · ${memberships.length}` },
+              { value: 'discover', label: 'Découvrir' },
+            ]}
+            value={tab}
+            onChange={setTab}
+          />
+        }
+      >
         <Text variant="title" accessibilityRole="header">
           Clubs
         </Text>
-        <IconButton
-          icon={Plus}
-          variant="accent"
-          accessibilityLabel="Créer un club"
-          onPress={() => Alert.alert('Créer un club', 'La création de club arrive dans une prochaine version.')}
-        />
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+          <GlassIconButton
+            icon={Plus}
+            color={colors.lavender}
+            accessibilityLabel="Créer un club"
+            onPress={() => setCreateOpen(true)}
+          />
+          <HeaderProfileButton />
+        </View>
       </ScreenHeader>
 
-      <ScrollView
+      <Animated.ScrollView
+        onScroll={scrollHandler}
+        scrollEventThrottle={16}
+        scrollIndicatorInsets={{ top: headerSpace }}
         keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag"
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: tabBarSpace + 24 }}
+        contentContainerStyle={{
+          paddingTop: headerSpace + 10,
+          paddingBottom: tabBarSpace + 24,
+          paddingLeft: insets.left,
+          paddingRight: insets.right,
+        }}
       >
-        <View style={{ paddingHorizontal: layout.screenMargin, marginTop: 14, gap: 14 }}>
+        <View style={{ paddingHorizontal: layout.screenMargin, gap: 14 }}>
           <TextField
             icon={Search}
             placeholder="Rechercher un club"
@@ -71,14 +122,6 @@ export function ClubsScreen() {
             autoCorrect={false}
             clearButtonMode="while-editing"
             accessibilityLabel="Rechercher un club"
-          />
-          <SegmentedControl
-            options={[
-              { value: 'mine', label: `Mes clubs · ${memberships.length}` },
-              { value: 'discover', label: 'Découvrir' },
-            ]}
-            value={tab}
-            onChange={setTab}
           />
         </View>
 
@@ -121,19 +164,75 @@ export function ClubsScreen() {
               style={{ marginTop: 14 }}
               contentContainerStyle={{ paddingHorizontal: layout.screenMargin, gap: 12 }}
             >
-              {suggestedClubIds.map((id) => (
-                <SuggestionCard
-                  key={id}
-                  club={clubs[id]}
-                  joined={isMember(id)}
-                  onJoin={() => join(id)}
-                  onPress={() => openClub(clubs[id])}
-                />
-              ))}
+              {suggestedClubIds.map((id) => {
+                const club = allClubs[id];
+                if (!club) return null;
+                return (
+                  <SuggestionCard
+                    key={id}
+                    club={club}
+                    joined={isMember(id)}
+                    onJoin={() => join(id)}
+                    onPress={() => openClub(club)}
+                  />
+                );
+              })}
             </ScrollView>
           </>
         ) : null}
-      </ScrollView>
+      </Animated.ScrollView>
+
+      <Modal visible={createOpen} transparent animationType="fade" onRequestClose={() => setCreateOpen(false)}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          style={{ flex: 1, justifyContent: 'center', paddingHorizontal: layout.screenMargin, backgroundColor: 'rgba(8,7,13,0.72)' }}
+        >
+          <Pressable style={{ position: 'absolute', inset: 0 }} onPress={() => setCreateOpen(false)} />
+          <Glass radius={26} strong style={{ padding: 20, gap: 16 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Text variant="headlineSm">Créer un club</Text>
+              <GlassIconButton icon={X} size={36} iconSize={18} accessibilityLabel="Fermer" onPress={() => setCreateOpen(false)} />
+            </View>
+
+            <View style={{ gap: 10 }}>
+              <TextField
+                placeholder="Nom du club (ex. Lectures nocturnes)"
+                value={newName}
+                onChangeText={setNewName}
+                autoFocus
+              />
+              <TextField
+                placeholder="Thème ou courte description (optionnel)"
+                value={newTopic}
+                onChangeText={setNewTopic}
+              />
+            </View>
+
+            <View style={{ gap: 8 }}>
+              <Text variant="overline" color={colors.ink3}>
+                Catégorie
+              </Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                {CLUB_CATEGORIES.map((c) => (
+                  <InterestChip
+                    key={c.value}
+                    label={c.label}
+                    category={c.value}
+                    selected={newCategory === c.value}
+                    onPress={() => setNewCategory(c.value)}
+                  />
+                ))}
+              </View>
+            </View>
+
+            <Button
+              title="Créer et rejoindre"
+              disabled={!newName.trim()}
+              onPress={handleCreateClub}
+            />
+          </Glass>
+        </KeyboardAvoidingView>
+      </Modal>
     </Screen>
   );
 }

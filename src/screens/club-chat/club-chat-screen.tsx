@@ -23,10 +23,10 @@ type Row =
 
 /** Page 13 — Discussion d'un club. */
 export function ClubChatScreen({ route, navigation }: RootScreenProps<'ClubChat'>) {
-  const club = clubs[route.params.clubId];
-  const book = books[club.bookId];
   const insets = useSafeAreaInsets();
-  const { messagesOf, send, toggleLike, markRead } = useClubs();
+  const { allClubs, messagesOf, send, toggleLike, markRead } = useClubs();
+  const club = allClubs[route.params.clubId] ?? clubs[route.params.clubId];
+  const book = books[club.bookId];
   const messages = messagesOf(club.id);
   const typing = typingIn[club.id];
   const [draft, setDraft] = useState('');
