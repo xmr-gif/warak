@@ -63,8 +63,8 @@ export function HomePlaceholder() {
     { label: 'Clubs', page: 'page 11', go: () => navigation.navigate('Tabs', { screen: 'Clubs' }) },
     { label: 'Les Nuits de la SF', page: 'page 12', go: () => navigation.navigate('ClubDetail', { clubId: 'nuits-sf' }) },
     { label: 'Discussion du club', page: 'page 13', go: () => navigation.navigate('ClubChat', { clubId: 'nuits-sf' }) },
-    { label: 'Notifications', page: 'page 14', go: () => navigation.navigate('Notifications') },
-    { label: 'Profil', page: 'page 15', go: () => navigation.navigate('Tabs', { screen: 'Profil' }) },
+    { label: 'Notifications', page: 'page 14', go: () => navigation.navigate('Tabs', { screen: 'Notifications' }) },
+    { label: 'Profil', page: 'page 15', go: () => navigation.navigate('Profil') },
   ];
   return (
     <Screen halo="top">
@@ -74,7 +74,7 @@ export function HomePlaceholder() {
             Accueil
           </Text>
           <View>
-            <IconButton icon={Bell} accessibilityLabel="Notifications" onPress={() => navigation.navigate('Notifications')} />
+            <IconButton icon={Bell} accessibilityLabel="Notifications" onPress={() => navigation.navigate('Tabs', { screen: 'Notifications' })} />
             <View
               style={{
                 position: 'absolute',

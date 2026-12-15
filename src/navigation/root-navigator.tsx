@@ -28,12 +28,16 @@ function TabsNavigator() {
   return (
     <Tabs.Navigator
       tabBar={(props) => <TabBar {...props} />}
-      screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.bg } }}
+      screenOptions={{
+        headerShown: false,
+        sceneStyle: { backgroundColor: colors.bg },
+        animation: 'fade',
+      }}
     >
       <Tabs.Screen name="Accueil" component={HomeScreen} />
       <Tabs.Screen name="Explorer" component={ExplorerScreen} />
       <Tabs.Screen name="Clubs" component={ClubsScreen} />
-      <Tabs.Screen name="Profil" component={ProfileScreen} />
+      <Tabs.Screen name="Notifications" component={NotificationsScreen} />
     </Tabs.Navigator>
   );
 }
@@ -51,7 +55,10 @@ export function RootNavigator() {
       screenOptions={{
         headerShown: false,
         contentStyle: { backgroundColor: colors.bg },
-        animation: 'slide_from_right',
+        animation: 'ios_from_right',
+        animationDuration: 260,
+        gestureEnabled: true,
+        fullScreenGestureEnabled: true,
       }}
     >
       {/* Parcours d'authentification et onboarding (pages 2 à 5 du PDF) */}
@@ -61,12 +68,12 @@ export function RootNavigator() {
       <Stack.Screen name="Interests" component={InterestsScreen} />
 
       {/* Application principale avec onglets (pages 6, 7, 11, 15 du PDF) */}
-      <Stack.Screen name="Tabs" component={TabsNavigator} />
+      <Stack.Screen name="Tabs" component={TabsNavigator} options={{ animation: 'fade' }} />
 
       {/* Écrans de détails et modales (pages 8, 9, 10, 12, 13, 14 du PDF) */}
       <Stack.Screen name="ClubDetail" component={ClubDetailScreen} />
       <Stack.Screen name="ClubChat" component={ClubChatScreen} />
-      <Stack.Screen name="Notifications" component={NotificationsScreen} />
+      <Stack.Screen name="Profil" component={ProfileScreen} />
       <Stack.Screen
         name="NouvellePublication"
         component={NewPostModal}
@@ -107,12 +114,12 @@ export const linking: LinkingOptions<RootStackParamList> = {
           Accueil: '',
           Explorer: 'explorer',
           Clubs: 'clubs',
-          Profil: 'profil',
+          Notifications: 'notifications',
         },
       },
       ClubDetail: 'clubs/:clubId',
       ClubChat: 'clubs/:clubId/discussion',
-      Notifications: 'notifications',
+      Profil: 'profil',
       NouvellePublication: 'publier',
       Livre: 'livres/:bookId',
       Avis: 'avis',

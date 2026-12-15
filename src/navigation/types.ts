@@ -6,7 +6,7 @@ export type TabParamList = {
   Accueil: undefined;
   Explorer: undefined;
   Clubs: undefined;
-  Profil: undefined;
+  Notifications: undefined;
 };
 
 export type RootStackParamList = {
@@ -20,7 +20,7 @@ export type RootStackParamList = {
   Tabs: NavigatorScreenParams<TabParamList> | undefined;
   ClubDetail: { clubId: string };
   ClubChat: { clubId: string };
-  Notifications: undefined;
+  Profil: undefined;
   NouvellePublication: { bookId?: string } | undefined;
   Livre: { bookId?: string };
   Avis: { bookId?: string; reviewId?: string } | undefined;
