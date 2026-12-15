@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { ChevronLeft, Flame, Sun, X } from 'lucide-react-native';
+import * as ImagePicker from 'expo-image-picker';
+import { Camera, ChevronLeft, Flame, Image as ImageIcon, Moon, Sun, Trash2, X } from 'lucide-react-native';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -18,7 +19,16 @@ import { Text } from '@/components/text';
 import { TextField } from '@/components/text-field';
 import { UnderlineTabs } from '@/components/underline-tabs';
 import { books, people, profile } from '@/data/mock';
+import { useProfile } from '@/data/profile-store';
+import { useAppTheme } from '@/data/theme-store';
 import { colors, gradients, layout, radius } from '@/theme';
+
+const PRESET_AVATARS = [
+  'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=240&q=80',
+  'https://images.unsplash.com/photo-1512820790803-83ca734da794?w=240&q=80',
+  'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=240&q=80',
+  'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=240&q=80',
+];
 
 type Shelf = 'reading' | 'toRead' | 'read';
 
@@ -33,13 +43,13 @@ export function ProfileScreen() {
   const [shelf, setShelf] = useState<Shelf>('reading');
 
   const me = people[profile.personId];
-  const [displayName, setDisplayName] = useState(me.name);
-  const [handle, setHandle] = useState(profile.handle);
-  const [bio, setBio] = useState(profile.bio);
+  const { mode, palette, toggleMode } = useAppTheme();
+  const { displayName, handle, bio, initials, avatarUri, updateProfile } = useProfile();
   const [editOpen, setEditOpen] = useState(false);
-  const [draftName, setDraftName] = useState(me.name);
-  const [draftHandle, setDraftHandle] = useState(profile.handle);
-  const [draftBio, setDraftBio] = useState(profile.bio);
+  const [photoOpen, setPhotoOpen] = useState(false);
+  const [draftName, setDraftName] = useState(displayName);
+  const [draftHandle, setDraftHandle] = useState(handle);
+  const [draftBio, setDraftBio] = useState(bio);
 
   const openEdit = () => {
     setDraftName(displayName);
@@ -49,10 +59,21 @@ export function ProfileScreen() {
   };
 
   const saveEdit = () => {
-    if (draftName.trim()) setDisplayName(draftName.trim());
-    if (draftHandle.trim()) setHandle(draftHandle.trim());
-    setBio(draftBio.trim());
+    updateProfile({ displayName: draftName, handle: draftHandle, bio: draftBio });
     setEditOpen(false);
+  };
+
+  const pickPhotoFromLibrary = async () => {
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ['images'],
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.85,
+    });
+    if (!result.canceled && result.assets[0]?.uri) {
+      updateProfile({ avatarUri: result.assets[0].uri });
+      setPhotoOpen(false);
+    }
   };
   const { stats, goal, shelves } = profile;
   const left = goal.target - goal.done;
@@ -74,9 +95,10 @@ export function ProfileScreen() {
           onPress={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Tabs'))}
         />
         <GlassIconButton
-          icon={Sun}
-          accessibilityLabel="Apparence"
-          onPress={() => Alert.alert('Apparence', "Le thème clair n'est pas encore disponible.")}
+          icon={mode === 'dark' ? Sun : Moon}
+          color={palette.lavender}
+          accessibilityLabel={mode === 'dark' ? 'Passer en mode clair' : 'Passer en mode sombre'}
+          onPress={toggleMode}
         />
       </ScreenHeader>
 
@@ -94,7 +116,31 @@ export function ProfileScreen() {
       >
         <View style={{ paddingHorizontal: layout.screenMargin }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-            <Avatar variant="ring" initials={me.initials} size={84} />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Changer la photo de profil"
+              onPress={() => setPhotoOpen(true)}
+              style={({ pressed }) => ({ position: 'relative', opacity: pressed ? 0.8 : 1 })}
+            >
+              <Avatar variant="ring" initials={initials} imageUri={avatarUri} size={84} />
+              <View
+                style={{
+                  position: 'absolute',
+                  right: 0,
+                  bottom: 0,
+                  width: 28,
+                  height: 28,
+                  borderRadius: 14,
+                  backgroundColor: palette.lavender,
+                  borderWidth: 2,
+                  borderColor: palette.bg,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Camera size={14} color={palette.onAccent} strokeWidth={2.3} />
+              </View>
+            </Pressable>
             <View style={{ flex: 1 }}>
               <Text variant="headlineSm" accessibilityRole="header" numberOfLines={1}>
                 {displayName}
@@ -211,6 +257,63 @@ export function ProfileScreen() {
             <Button title="Enregistrer" onPress={saveEdit} disabled={!draftName.trim()} />
           </Glass>
         </KeyboardAvoidingView>
+      </Modal>
+      <Modal visible={photoOpen} transparent animationType="fade" onRequestClose={() => setPhotoOpen(false)}>
+        <Pressable
+          style={{ flex: 1, justifyContent: 'flex-end', padding: layout.screenMargin, paddingBottom: Math.max(insets.bottom, 20), backgroundColor: 'rgba(8,7,13,0.68)' }}
+          onPress={() => setPhotoOpen(false)}
+        >
+          <Pressable onPress={() => {}}>
+            <Glass radius={26} strong style={{ padding: 20, gap: 16 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Text variant="headlineSm">Photo de profil</Text>
+                <GlassIconButton icon={X} size={36} iconSize={18} accessibilityLabel="Fermer" onPress={() => setPhotoOpen(false)} />
+              </View>
+
+              <Button
+                title="Choisir dans la galerie"
+                icon={ImageIcon}
+                onPress={pickPhotoFromLibrary}
+              />
+
+              <View style={{ gap: 8 }}>
+                <Text variant="overline" color={colors.ink3}>
+                  Ou choisir un avatar
+                </Text>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 10 }}>
+                  {PRESET_AVATARS.map((uri) => (
+                    <Pressable
+                      key={uri}
+                      onPress={() => {
+                        updateProfile({ avatarUri: uri });
+                        setPhotoOpen(false);
+                      }}
+                      style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
+                    >
+                      <Avatar
+                        variant={avatarUri === uri ? 'ring' : 'gradient'}
+                        imageUri={uri}
+                        size={62}
+                      />
+                    </Pressable>
+                  ))}
+                </View>
+              </View>
+
+              {avatarUri ? (
+                <Button
+                  title="Supprimer la photo"
+                  variant="secondary"
+                  icon={Trash2}
+                  onPress={() => {
+                    updateProfile({ avatarUri: null });
+                    setPhotoOpen(false);
+                  }}
+                />
+              ) : null}
+            </Glass>
+          </Pressable>
+        </Pressable>
       </Modal>
     </Screen>
   );

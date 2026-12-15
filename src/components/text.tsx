@@ -1,5 +1,6 @@
 import { Text as RNText, type TextProps as RNTextProps } from 'react-native';
 
+import { useAppTheme } from '@/data/theme-store';
 import { colors, fonts, type, weights, type TextVariant, type Weight } from '@/theme';
 
 export type TextProps = RNTextProps & {
@@ -17,13 +18,24 @@ const serifFamilies: string[] = [fonts.serif, fonts.serifSemiBold];
 export function Text({
   variant = 'body',
   weight,
-  color = colors.ink,
+  color,
   align,
   style,
   maxFontSizeMultiplier = 1.4,
   ...props
 }: TextProps) {
+  const { palette } = useAppTheme();
   const base = type[variant];
+  const resolvedColor =
+    color === undefined || color === colors.ink
+      ? palette.ink
+      : color === colors.ink2
+        ? palette.ink2
+        : color === colors.ink3
+          ? palette.ink3
+          : color === colors.lavender
+            ? palette.lavender
+            : color;
   const family = weight
     ? 'fontFamily' in base && serifFamilies.includes(base.fontFamily as string)
       ? weights[weight].serif
@@ -36,7 +48,7 @@ export function Text({
       {...props}
       style={[
         base,
-        { color },
+        { color: resolvedColor },
         family,
         align ? { textAlign: align } : null,
         style,

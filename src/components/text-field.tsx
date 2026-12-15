@@ -1,6 +1,7 @@
 import { useState, type ComponentRef, type Ref } from 'react';
 import { TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
 
+import { useAppTheme } from '@/data/theme-store';
 import { colors, sans, layout, radius, shadows } from '@/theme';
 import type { IconComponent } from './button';
 
@@ -25,6 +26,7 @@ export function TextField({
   ...input
 }: Props) {
   const [focused, setFocused] = useState(false);
+  const { palette } = useAppTheme();
   return (
     <View
       style={[
@@ -36,21 +38,21 @@ export function TextField({
           paddingHorizontal: shape === 'pill' ? 18 : 16,
           borderRadius: shape === 'pill' ? height / 2 : radius.button,
           borderCurve: shape === 'pill' ? undefined : 'continuous',
-          backgroundColor: colors.surface,
+          backgroundColor: palette.surface,
           borderWidth: 1,
-          borderColor: focused ? colors.lavender : colors.line,
+          borderColor: focused ? palette.lavender : palette.line,
           boxShadow: focused ? shadows.focusRing : undefined,
         },
         style,
       ]}
     >
-      {Icon ? <Icon size={18} color={focused ? colors.lavender : colors.ink3} strokeWidth={2} /> : null}
+      {Icon ? <Icon size={18} color={focused ? palette.lavender : palette.ink3} strokeWidth={2} /> : null}
       <TextInput
         ref={ref}
-        placeholderTextColor={colors.ink3}
-        selectionColor={colors.lavender}
-        cursorColor={colors.lavender}
-        keyboardAppearance="dark"
+        placeholderTextColor={palette.ink3}
+        selectionColor={palette.lavender}
+        cursorColor={palette.lavender}
+        keyboardAppearance={palette.isDark ? 'dark' : 'light'}
         maxFontSizeMultiplier={1.4}
         {...input}
         onFocus={(e) => {
@@ -61,7 +63,7 @@ export function TextField({
           setFocused(false);
           onBlur?.(e);
         }}
-        style={{ flex: 1, height: '100%', ...sans.regular, fontSize: 15, color: colors.ink, padding: 0 }}
+        style={{ flex: 1, height: '100%', ...sans.regular, fontSize: 15, color: palette.ink, padding: 0 }}
       />
     </View>
   );

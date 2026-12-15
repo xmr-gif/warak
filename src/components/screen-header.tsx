@@ -12,6 +12,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useAppTheme } from '@/data/theme-store';
 import { layout } from '@/theme';
 
 const HEADER_BOTTOM_PADDING = 8;
@@ -67,6 +68,7 @@ export function ScreenHeader({
   style?: StyleProp<ViewStyle>;
 }) {
   const insets = useSafeAreaInsets();
+  const { palette } = useAppTheme();
   const headerSpace = useHeaderSpace(!!bottom);
 
   const tintStyle = useAnimatedStyle(() => {
@@ -126,10 +128,10 @@ export function ScreenHeader({
             : null,
         ]}
       >
-        <BlurView intensity={24} tint="dark" style={StyleSheet.absoluteFill} />
+        <BlurView intensity={24} tint={palette.blurTint} style={StyleSheet.absoluteFill} />
         <Animated.View style={[StyleSheet.absoluteFill, tintStyle]}>
           <LinearGradient
-            colors={['rgba(8,7,13,0.42)', 'rgba(8,7,13,0.16)', 'rgba(8,7,13,0)']}
+            colors={palette.headerFade}
             locations={[0, 0.72, 1]}
             style={StyleSheet.absoluteFill}
           />

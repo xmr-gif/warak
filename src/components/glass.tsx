@@ -5,6 +5,8 @@ import { BlurView } from 'expo-blur';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { people, profile } from '@/data/mock';
+import { useProfile } from '@/data/profile-store';
+import { useAppTheme } from '@/data/theme-store';
 import { colors, layout } from '@/theme';
 import { Avatar } from './avatar';
 import type { IconComponent } from './button';
@@ -23,6 +25,7 @@ export function Glass({
   /** Voile un peu plus marqué (barre d'onglets flottante). */
   strong?: boolean;
 }) {
+  const { palette } = useAppTheme();
   return (
     <View
       style={[
@@ -30,7 +33,7 @@ export function Glass({
           borderRadius: radius,
           overflow: 'hidden',
           borderWidth: StyleSheet.hairlineWidth,
-          borderColor: 'rgba(255,255,255,0.16)',
+          borderColor: palette.glassBorder,
         },
         Platform.OS === 'web'
           ? ({ backdropFilter: 'blur(18px)', WebkitBackdropFilter: 'blur(18px)' } as ViewStyle)
@@ -38,10 +41,10 @@ export function Glass({
         style,
       ]}
     >
-      <BlurView intensity={strong ? 45 : 30} tint="dark" style={StyleSheet.absoluteFill} />
+      <BlurView intensity={strong ? 45 : 30} tint={palette.blurTint} style={StyleSheet.absoluteFill} />
       <View
         pointerEvents="none"
-        style={[StyleSheet.absoluteFill, { backgroundColor: strong ? 'rgba(30,26,46,0.45)' : 'rgba(255,255,255,0.07)' }]}
+        style={[StyleSheet.absoluteFill, { backgroundColor: strong ? palette.glassStrongTint : palette.glassTint }]}
       />
       {children}
     </View>
@@ -55,7 +58,7 @@ export function GlassIconButton({
   onPress,
   size = 44,
   iconSize = 20,
-  color = colors.ink,
+  color,
   style,
 }: {
   icon: IconComponent;
@@ -66,6 +69,13 @@ export function GlassIconButton({
   color?: string;
   style?: StyleProp<ViewStyle>;
 }) {
+  const { palette } = useAppTheme();
+  const iconColor =
+    color === undefined || color === colors.ink
+      ? palette.ink
+      : color === colors.lavender
+        ? palette.lavender
+        : color;
   return (
     <Pressable
       accessibilityRole="button"
@@ -74,7 +84,7 @@ export function GlassIconButton({
       style={({ pressed }) => [{ opacity: pressed ? 0.65 : 1 }, style]}
     >
       <Glass radius={size / 2} style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-        <Icon size={iconSize} color={color} strokeWidth={2} />
+        <Icon size={iconSize} color={iconColor} strokeWidth={2} />
       </Glass>
     </Pressable>
   );
@@ -93,6 +103,7 @@ export function GlassPill({ children, style }: { children: ReactNode; style?: St
 export function HeaderProfileButton({ size = 44 }: { size?: number }) {
   const navigation = useNavigation();
   const me = people[profile.personId];
+  const { initials, avatarUri } = useProfile();
   return (
     <Pressable
       accessibilityRole="button"
@@ -101,7 +112,7 @@ export function HeaderProfileButton({ size = 44 }: { size?: number }) {
       style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
     >
       <Glass radius={size / 2} style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
-        <Avatar initials={me.initials} tone={me.tone} variant="ring" size={size - 8} />
+        <Avatar initials={initials} imageUri={avatarUri} tone={me.tone} variant="ring" size={size - 8} />
       </Glass>
     </Pressable>
   );

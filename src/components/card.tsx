@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { colors, gradients, layout, radius } from '@/theme';
+import { useAppTheme } from '@/data/theme-store';
+import { gradients, layout, radius } from '@/theme';
 import { Gradient } from './gradient';
 
 type Props = {
@@ -16,11 +17,12 @@ type Props = {
 
 /** Carte « 20 carte » de la planche. */
 export function Card({ children, variant = 'surface', onPress, accessibilityLabel, style }: Props) {
+  const { palette } = useAppTheme();
   const base: ViewStyle = {
     borderRadius: radius.card,
     borderCurve: 'continuous',
     borderWidth: 1,
-    borderColor: colors.line,
+    borderColor: palette.line,
     padding: layout.cardPadding,
     overflow: 'hidden',
   };
@@ -31,7 +33,7 @@ export function Card({ children, variant = 'surface', onPress, accessibilityLabe
         {children}
       </Gradient>
     ) : (
-      <View style={[base, { backgroundColor: colors.surface }, style]}>{children}</View>
+      <View style={[base, { backgroundColor: palette.surface }, style]}>{children}</View>
     );
 
   if (!onPress) return body;

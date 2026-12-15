@@ -1,5 +1,7 @@
 import { Text as RNText, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Image } from 'expo-image';
 
+import { useAppTheme } from '@/data/theme-store';
 import { categoryGradients, colors, sans, gradients, type Category } from '@/theme';
 import type { IconComponent } from './button';
 import { Gradient } from './gradient';
@@ -13,6 +15,8 @@ type Badge = {
 
 type Props = {
   initials?: string;
+  /** Photo de profil personnalisée ; si présente, remplace les initiales. */
+  imageUri?: string;
   /** Dégradé de catégorie pour le fond (variante `gradient`). */
   tone?: Category;
   /**
@@ -31,14 +35,17 @@ type Props = {
 
 export function Avatar({
   initials = '',
+  imageUri,
   tone = 'sf',
   variant = 'gradient',
   size = 44,
   icon: Icon,
   badge,
-  backdrop = colors.bg,
+  backdrop,
   style,
 }: Props) {
+  const { palette } = useAppTheme();
+  const resolvedBackdrop = backdrop ?? palette.bg;
   const fontSize = Math.max(12, Math.round(size * 0.35));
   const initialsText = (color: string) => (
     <RNText
@@ -60,14 +67,25 @@ export function Avatar({
           style={{
             flex: 1,
             borderRadius: size,
-            backgroundColor: colors.bg,
+            backgroundColor: palette.bg,
             alignItems: 'center',
             justifyContent: 'center',
+            overflow: 'hidden',
           }}
         >
-          {initialsText(colors.ink)}
+          {imageUri ? (
+            <Image source={{ uri: imageUri }} style={{ width: '100%', height: '100%' }} contentFit="cover" />
+          ) : (
+            initialsText(palette.ink)
+          )}
         </View>
       </Gradient>
+    );
+  } else if (imageUri) {
+    body = (
+      <View style={[circle, { overflow: 'hidden', backgroundColor: palette.surfaceRaised }]}>
+        <Image source={{ uri: imageUri }} style={{ width: '100%', height: '100%' }} contentFit="cover" />
+      </View>
     );
   } else if (variant === 'icon') {
     body = (
@@ -97,7 +115,7 @@ export function Avatar({
   return (
     <View style={[{ width: size, height: size }, style]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       {body}
-      {badge ? <AvatarBadge {...badge} backdrop={backdrop} /> : null}
+      {badge ? <AvatarBadge {...badge} backdrop={resolvedBackdrop} /> : null}
     </View>
   );
 }

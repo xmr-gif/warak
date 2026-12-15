@@ -2,6 +2,7 @@ import { useId } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 
+import { useAppTheme } from '@/data/theme-store';
 import { colors } from '@/theme';
 
 /** Positions relevées sur les maquettes (repère 390 pt de large). */
@@ -52,12 +53,13 @@ export function Screen({
   halo?: HaloPosition | HaloPosition[];
   children: React.ReactNode;
 }) {
+  const { palette } = useAppTheme();
   const halos = halo ? (Array.isArray(halo) ? halo : [halo]) : [];
   return (
-    <View style={{ flex: 1, backgroundColor: colors.bg }}>
-      {halos.map((h) => (
-        <Halo key={h} position={h} />
-      ))}
+    <View style={{ flex: 1, backgroundColor: palette.bg }}>
+      {palette.isDark
+        ? halos.map((h) => <Halo key={h} position={h} />)
+        : null}
       {children}
     </View>
   );
