@@ -7,7 +7,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   Bookmark,
   Check,
-  FileText,
   Heart,
   MessageCircle,
   MoreHorizontal,
@@ -15,6 +14,7 @@ import {
   Star,
 } from 'lucide-react-native';
 
+import { AddPassageModal } from '@/components/add-passage-modal';
 import { Avatar } from '@/components/avatar';
 import { BookCover } from '@/components/book-cover';
 import { WarakLogo } from '@/components/brand-header';
@@ -22,13 +22,15 @@ import { Card } from '@/components/card';
 import { Glass, GlassIconButton, HeaderProfileButton } from '@/components/glass';
 import { Screen } from '@/components/halo';
 import { IconButton } from '@/components/icon-button';
+import { PassageViewerModal } from '@/components/passage-viewer-modal';
+import { PassagesStrip } from '@/components/passages-strip';
 import { ScreenHeader, useHeaderScroll } from '@/components/screen-header';
 import { SectionHeader } from '@/components/section-header';
 import { Text } from '@/components/text';
 import { books, people } from '@/data/mock';
 import { useTabBarSpace } from '@/navigation/tab-bar';
 import type { RootStackParamList } from '@/navigation/types';
-import { colors, layout } from '@/theme';
+import { colors, layout, type Category } from '@/theme';
 
 const forYouBooks = [
   { book: books.fondation, rating: '4,4' },
@@ -44,6 +46,100 @@ const followingBooks = [
   { book: books.solaris, rating: '4,4' },
 ];
 
+type FeedPost = {
+  id: string;
+  authorId: keyof typeof people;
+  role: string;
+  time: string;
+  bookId: keyof typeof books;
+  rating: string;
+  excerpt: string;
+  likes: number;
+  comments: number;
+  feed: 'pour-toi' | 'abonnements' | 'both';
+};
+
+const FEED_POSTS: FeedPost[] = [
+  {
+    id: 'post-1',
+    authorId: 'yassine',
+    role: 'Lecteur de SF',
+    time: 'il y a 2 h',
+    bookId: 'chanson-douce',
+    rating: '4/5',
+    excerpt:
+      'Un thriller domestique glaçant. Slimani installe le malaise dès la première phrase et ne lâche plus le lecteur jusqu’à la dernière page.',
+    likes: 128,
+    comments: 24,
+    feed: 'both',
+  },
+  {
+    id: 'post-2',
+    authorId: 'imane',
+    role: 'Club Plumes du Maghreb',
+    time: 'il y a 3 h',
+    bookId: 'pain-nu',
+    rating: '5/5',
+    excerpt:
+      'Une écriture brute, sincère et sans détour. Choukri raconte Tanger et la survie avec une humanité qui reste longtemps après avoir fermé le livre.',
+    likes: 94,
+    comments: 18,
+    feed: 'both',
+  },
+  {
+    id: 'post-3',
+    authorId: 'karim',
+    role: 'Les Nuits de la SF',
+    time: 'il y a 5 h',
+    bookId: 'fondation',
+    rating: '4,5/5',
+    excerpt:
+      'Asimov transforme la politique galactique en partie d’échecs passionnante. Chaque nouvelle crise de la psychohistoire donne envie d’enchaîner le chapitre suivant.',
+    likes: 76,
+    comments: 15,
+    feed: 'pour-toi',
+  },
+  {
+    id: 'post-4',
+    authorId: 'nora',
+    role: 'Philo du dimanche',
+    time: 'il y a 6 h',
+    bookId: 'monde-sophie',
+    rating: '4,5/5',
+    excerpt:
+      'La meilleure porte d’entrée vers l’histoire de la philosophie. On apprend sans jamais sentir le poids d’un manuel, porté par le mystère des lettres.',
+    likes: 63,
+    comments: 11,
+    feed: 'both',
+  },
+  {
+    id: 'post-5',
+    authorId: 'omar',
+    role: 'Classiques à voix haute',
+    time: 'hier',
+    bookId: 'etranger',
+    rating: '5/5',
+    excerpt:
+      'Relu dix ans plus tard : les phrases courtes de Camus frappent encore plus fort. L’absurde n’a jamais été aussi lumineux et dérangeant à la fois.',
+    likes: 112,
+    comments: 29,
+    feed: 'pour-toi',
+  },
+  {
+    id: 'post-6',
+    authorId: 'lina',
+    role: 'Psycho et lecture',
+    time: 'hier',
+    bookId: 'systeme-1-2',
+    rating: '4/5',
+    excerpt:
+      'Impossible de prendre une décision de la même façon après avoir lu Kahneman. Les chapitres sur les biais cognitifs méritent d’être annotés page par page.',
+    likes: 85,
+    comments: 19,
+    feed: 'abonnements',
+  },
+];
+
 export function HomeScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const insets = useSafeAreaInsets();
@@ -52,15 +148,28 @@ export function HomeScreen() {
 
   const [activeTab, setActiveTab] = useState<'pour-toi' | 'abonnements'>('pour-toi');
   const [feedMenuOpen, setFeedMenuOpen] = useState(false);
-  const [postMenuOpen, setPostMenuOpen] = useState(false);
-  const [postHidden, setPostHidden] = useState(false);
-  const [liked, setLiked] = useState(false);
-  const [bookmarked, setBookmarked] = useState(false);
+  const [menuPostId, setMenuPostId] = useState<string | null>(null);
+  const [hiddenPostIds, setHiddenPostIds] = useState<string[]>([]);
+  const [mutedCategories, setMutedCategories] = useState<Category[]>([]);
+  const [lastMutedCategory, setLastMutedCategory] = useState<Category | null>(null);
+  const [likedPostIds, setLikedPostIds] = useState<string[]>([]);
+  const [bookmarkedPostIds, setBookmarkedPostIds] = useState<string[]>([]);
+  const [activePassageGroup, setActivePassageGroup] = useState<number | null>(null);
+  const [addPassageOpen, setAddPassageOpen] = useState(false);
 
   const visibleBooks = activeTab === 'pour-toi' ? forYouBooks : followingBooks;
+  const visiblePosts = FEED_POSTS.filter(
+    (p) =>
+      !hiddenPostIds.includes(p.id) &&
+      !mutedCategories.includes(books[p.bookId].category) &&
+      (p.feed === 'both' || p.feed === activeTab),
+  );
+  const menuPost = FEED_POSTS.find((p) => p.id === menuPostId);
 
-  const yassine = people.yassine;
-  const reviewBook = books['chanson-douce'];
+  const togglePostLike = (id: string) =>
+    setLikedPostIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  const togglePostBookmark = (id: string) =>
+    setBookmarkedPostIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
 
   return (
     <Screen halo="top">
@@ -81,7 +190,7 @@ export function HomeScreen() {
           <GlassIconButton
             icon={Search}
             accessibilityLabel="Explorer"
-            onPress={() => navigation.navigate('Tabs', { screen: 'Explorer' })}
+            onPress={() => navigation.navigate('Explorer')}
           />
           <HeaderProfileButton />
         </View>
@@ -148,12 +257,20 @@ export function HomeScreen() {
         ]}
         showsVerticalScrollIndicator={false}>
 
+        {/* Bandeau « Passages » (citations & extraits des clubs et lecteurs suivis) */}
+        <View style={styles.passagesWrap}>
+          <PassagesStrip
+            onOpenGroup={(index) => setActivePassageGroup(index)}
+            onAddPassage={() => setAddPassageOpen(true)}
+          />
+        </View>
+
         {/* Section « Choisis pour toi » ou « Abonnements » */}
         <View style={styles.section}>
           <SectionHeader
             title={activeTab === 'pour-toi' ? 'Choisis pour toi' : 'Abonnements'}
             actionLabel="Voir tout"
-            onAction={() => navigation.navigate('Tabs', { screen: 'Explorer' })}
+            onAction={() => navigation.navigate('Explorer')}
           />
           <ScrollView
             horizontal
@@ -181,155 +298,189 @@ export function HomeScreen() {
           </ScrollView>
         </View>
 
-        {/* Post du fil d'actualité : Yassine El Amrani */}
-        {!postHidden ? (
-        <View style={styles.section}>
-          <Card
-            onPress={() => navigation.navigate('Avis', { bookId: reviewBook.id })}
-            accessibilityLabel="Voir l'avis de Yassine El Amrani"
-            style={styles.postCard}>
-            {/* Header du post */}
-            <View style={styles.postHeader}>
-              <View style={styles.postAuthor}>
-                <Avatar initials={yassine.initials} tone={yassine.tone} size={40} />
-                <View>
-                  <Text variant="bodyStrong">{yassine.name}</Text>
-                  <Text variant="caption" color={colors.ink3}>
-                    Lecteur de SF · il y a 2 h
-                  </Text>
-                </View>
-              </View>
-              <IconButton
-                icon={MoreHorizontal}
-                variant="plain"
-                iconSize={18}
-                accessibilityLabel="Options"
-                onPress={() => setPostMenuOpen(true)}
-              />
-            </View>
-
-            {/* Fiche livre miniature */}
-            <View style={styles.miniBookRow}>
-              <BookCover book={reviewBook} width={42} height={60} showText={false} />
-              <View style={styles.miniBookMeta}>
-                <Text variant="bodyStrong" numberOfLines={1}>
-                  {reviewBook.title}
-                </Text>
-                <Text variant="caption" color={colors.ink2}>
-                  {reviewBook.author}
-                </Text>
-                <View style={styles.miniRating}>
-                  <Star size={12} color={colors.note} fill={colors.note} />
-                  <Text variant="caption" weight="semibold" color={colors.note}>
-                    4/5
-                  </Text>
-                </View>
-              </View>
-            </View>
-
-            {/* Extrait de l'avis */}
-            <Text variant="body" color={colors.ink} style={styles.postQuote}>
-              Un thriller domestique glaçant. Slimani installe le malaise dès la première phrase et
-              ne lâche plus le lecteur jusqu'à la dernière page.
-            </Text>
-
-            {/* Actions du post */}
-            <View style={styles.postActions}>
-              <View style={styles.leftActions}>
-                <Pressable
-                  onPress={() => setLiked((prev) => !prev)}
-                  style={styles.actionBtn}
-                  accessibilityRole="button">
-                  <Heart
-                    size={18}
-                    color={liked ? colors.like : colors.ink3}
-                    fill={liked ? colors.like : 'none'}
-                  />
-                  <Text variant="caption" weight="medium" color={liked ? colors.like : colors.ink2}>
-                    {liked ? '129' : '128'}
-                  </Text>
-                </Pressable>
-
-                <View style={styles.actionBtn}>
-                  <MessageCircle size={18} color={colors.ink3} />
-                  <Text variant="caption" weight="medium" color={colors.ink2}>
-                    24
-                  </Text>
-                </View>
-              </View>
-
+        {/* Retour visuel après « Pas intéressé » avec option d'annulation */}
+        {lastMutedCategory ? (
+          <View style={styles.section}>
+            <Glass radius={18} style={styles.undoBanner}>
+              <Text variant="caption" color={colors.ink2} style={{ flex: 1 }}>
+                Nous ne te montrerons plus de publications similaires.
+              </Text>
               <Pressable
-                onPress={() => setBookmarked((prev) => !prev)}
-                accessibilityRole="button"
-                accessibilityLabel="Enregistrer">
-                <Bookmark
-                  size={18}
-                  color={bookmarked ? colors.lavender : colors.ink3}
-                  fill={bookmarked ? colors.lavender : 'none'}
-                />
+                onPress={() => {
+                  setMutedCategories((prev) => prev.filter((c) => c !== lastMutedCategory));
+                  setHiddenPostIds((prev) => prev.slice(0, -1));
+                  setLastMutedCategory(null);
+                }}
+                hitSlop={8}
+              >
+                <Text variant="label" weight="semibold" color={colors.lavender}>
+                  Annuler
+                </Text>
               </Pressable>
-            </View>
-          </Card>
-        </View>
+            </Glass>
+          </View>
         ) : null}
 
-        {/* Carte article */}
-        <View style={styles.section}>
-          <Card
-            onPress={() => navigation.navigate('Livre', { bookId: 'etranger' })}
-            accessibilityLabel="Lire l'article sur Camus"
-            style={styles.articleCard}>
-            <View style={styles.articleBadge}>
-              <FileText size={13} color={colors.online} />
-              <Text variant="overline" color={colors.online}>
-                ARTICLE · 5 MIN
-              </Text>
+        {/* Fil d'actualité : avis de la communauté */}
+        {visiblePosts.map((post) => {
+          const author = people[post.authorId];
+          const postBook = books[post.bookId];
+          const isLiked = likedPostIds.includes(post.id);
+          const isSaved = bookmarkedPostIds.includes(post.id);
+
+          return (
+            <View key={post.id} style={styles.section}>
+              <Card
+                onPress={() => navigation.navigate('Avis', { bookId: postBook.id })}
+                accessibilityLabel={`Voir l'avis de ${author.name}`}
+                style={styles.postCard}>
+                {/* Header du post */}
+                <View style={styles.postHeader}>
+                  <View style={styles.postAuthor}>
+                    <Avatar initials={author.initials} tone={author.tone} size={40} />
+                    <View>
+                      <Text variant="bodyStrong">{author.name}</Text>
+                      <Text variant="caption" color={colors.ink3}>
+                        {post.role} · {post.time}
+                      </Text>
+                    </View>
+                  </View>
+                  <IconButton
+                    icon={MoreHorizontal}
+                    variant="plain"
+                    iconSize={18}
+                    accessibilityLabel="Options"
+                    onPress={() => setMenuPostId(post.id)}
+                  />
+                </View>
+
+                {/* Fiche livre miniature */}
+                <View style={styles.miniBookRow}>
+                  <BookCover book={postBook} width={42} height={60} showText={false} />
+                  <View style={styles.miniBookMeta}>
+                    <Text variant="bodyStrong" numberOfLines={1}>
+                      {postBook.title}
+                    </Text>
+                    <Text variant="caption" color={colors.ink2}>
+                      {postBook.author}
+                    </Text>
+                    <View style={styles.miniRating}>
+                      <Star size={12} color={colors.note} fill={colors.note} />
+                      <Text variant="caption" weight="semibold" color={colors.note}>
+                        {post.rating}
+                      </Text>
+                    </View>
+                  </View>
+                </View>
+
+                {/* Extrait de l'avis */}
+                <Text variant="body" color={colors.ink} style={styles.postQuote}>
+                  {post.excerpt}
+                </Text>
+
+                {/* Actions du post */}
+                <View style={styles.postActions}>
+                  <View style={styles.leftActions}>
+                    <Pressable
+                      onPress={() => togglePostLike(post.id)}
+                      style={styles.actionBtn}
+                      accessibilityRole="button">
+                      <Heart
+                        size={18}
+                        color={isLiked ? colors.like : colors.ink3}
+                        fill={isLiked ? colors.like : 'none'}
+                      />
+                      <Text variant="caption" weight="medium" color={isLiked ? colors.like : colors.ink2}>
+                        {post.likes + (isLiked ? 1 : 0)}
+                      </Text>
+                    </Pressable>
+
+                    <View style={styles.actionBtn}>
+                      <MessageCircle size={18} color={colors.ink3} />
+                      <Text variant="caption" weight="medium" color={colors.ink2}>
+                        {post.comments}
+                      </Text>
+                    </View>
+                  </View>
+
+                  <Pressable
+                    onPress={() => togglePostBookmark(post.id)}
+                    accessibilityRole="button"
+                    accessibilityLabel="Enregistrer">
+                    <Bookmark
+                      size={18}
+                      color={isSaved ? colors.lavender : colors.ink3}
+                      fill={isSaved ? colors.lavender : 'none'}
+                    />
+                  </Pressable>
+                </View>
+              </Card>
             </View>
-            <Text variant="headline" style={styles.articleTitle}>
-              Pourquoi relire Camus à trente ans
-            </Text>
-          </Card>
-        </View>
+          );
+        })}
       </Animated.ScrollView>
 
-      <Modal visible={postMenuOpen} transparent animationType="fade" onRequestClose={() => setPostMenuOpen(false)}>
+      <Modal visible={menuPost !== undefined} transparent animationType="fade" onRequestClose={() => setMenuPostId(null)}>
         <Pressable
           style={{ flex: 1, justifyContent: 'flex-end', padding: layout.screenMargin, paddingBottom: Math.max(insets.bottom, 20), backgroundColor: 'rgba(8,7,13,0.65)' }}
-          onPress={() => setPostMenuOpen(false)}
+          onPress={() => setMenuPostId(null)}
         >
-          <Glass radius={24} strong style={{ paddingVertical: 6 }}>
-            <Pressable
-              onPress={() => {
-                setPostMenuOpen(false);
-                Share.share({ message: `Avis de ${yassine.name} sur « ${reviewBook.title} » sur Warak` });
-              }}
-              style={{ paddingHorizontal: 20, paddingVertical: 15 }}
-            >
-              <Text variant="bodyStrong">Partager la publication</Text>
-            </Pressable>
-            <Pressable
-              onPress={() => {
-                setBookmarked((prev) => !prev);
-                setPostMenuOpen(false);
-              }}
-              style={{ paddingHorizontal: 20, paddingVertical: 15, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line }}
-            >
-              <Text variant="bodyStrong">{bookmarked ? 'Retirer des enregistrés' : 'Enregistrer'}</Text>
-            </Pressable>
-            <Pressable
-              onPress={() => {
-                setPostHidden(true);
-                setPostMenuOpen(false);
-              }}
-              style={{ paddingHorizontal: 20, paddingVertical: 15, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line }}
-            >
-              <Text variant="bodyStrong" color={colors.like}>
-                Masquer cette publication
-              </Text>
-            </Pressable>
-          </Glass>
+          {menuPost ? (
+            <Glass radius={24} strong style={{ paddingVertical: 6 }}>
+              <Pressable
+                onPress={() => {
+                  const author = people[menuPost.authorId];
+                  const postBook = books[menuPost.bookId];
+                  setMenuPostId(null);
+                  Share.share({ message: `Avis de ${author.name} sur « ${postBook.title} » sur Warak` });
+                }}
+                style={{ paddingHorizontal: 20, paddingVertical: 15 }}
+              >
+                <Text variant="bodyStrong">Partager la publication</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => {
+                  togglePostBookmark(menuPost.id);
+                  setMenuPostId(null);
+                }}
+                style={{ paddingHorizontal: 20, paddingVertical: 15, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line }}
+              >
+                <Text variant="bodyStrong">
+                  {bookmarkedPostIds.includes(menuPost.id) ? 'Retirer des enregistrés' : 'Enregistrer'}
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={() => {
+                  const category = books[menuPost.bookId].category;
+                  setHiddenPostIds((prev) => [...prev, menuPost.id]);
+                  setMutedCategories((prev) => (prev.includes(category) ? prev : [...prev, category]));
+                  setLastMutedCategory(category);
+                  setMenuPostId(null);
+                }}
+                style={{ paddingHorizontal: 20, paddingVertical: 15, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line }}
+              >
+                <Text variant="bodyStrong" color={colors.like}>
+                  Pas intéressé
+                </Text>
+                <Text variant="caption" color={colors.ink3} style={{ marginTop: 2 }}>
+                  Ne plus afficher de publications similaires
+                </Text>
+              </Pressable>
+            </Glass>
+          ) : null}
         </Pressable>
       </Modal>
+      <PassageViewerModal
+        groupIndex={activePassageGroup}
+        onClose={() => setActivePassageGroup(null)}
+        onOpenBook={(bookId) => navigation.navigate('Livre', { bookId })}
+      />
+
+      <AddPassageModal
+        visible={addPassageOpen}
+        onClose={() => setAddPassageOpen(false)}
+        onCreated={(groupIndex) => setActivePassageGroup(groupIndex)}
+      />
     </Screen>
   );
 }
@@ -337,6 +488,17 @@ export function HomeScreen() {
 const styles = StyleSheet.create({
   container: {
     paddingTop: 12,
+  },
+  passagesWrap: {
+    marginBottom: 18,
+  },
+  undoBanner: {
+    marginHorizontal: layout.screenMargin,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
   },
 
   profileBadge: {
