@@ -91,30 +91,47 @@ When a component needs a new visual style (e.g. a new `Button`, `Badge`, or `Inp
 
 ---
 
-## 5. Scrolling Screens: Keep the Header Fixed
+## 5. Scrolling Screens: Fixed Glassy Header, Glassy Section Tabs & Floating Navbar (Substack-style)
 
-**Rule:** On any screen whose content scrolls, the screen header (title, avatar, top-right actions such as `+` or the bell) stays fixed at the top. Only the content below it scrolls.
+**Rule:** On any screen whose content scrolls, the header stays fixed at the top with a subtle always-on frosted glass blur and feathered gradient fade on scroll (no bottom border line). Section tabs belong **inside the header** using `GlassTabs`, header action buttons are separated circular glass buttons (`GlassIconButton`), and the bottom `TabBar` floats as a rounded glass pill with unread activity dots.
 
-- Put the header **outside** the `ScrollView` / `FlatList`, as its first sibling inside `<Screen>`.
-- Build it with **`ScreenHeader`** (`@/components/screen-header`): it sits below the top safe area (notch, status bar), so a fixed header never ends up under the clock and battery.
-- Everything else (search bar, tabs, filters, lists, sections) goes **inside** the `ScrollView`.
-- Applied on **Accueil** (`home-screen.tsx`), **Explorer** (`explorer-screen.tsx`) and **Clubs** (`clubs-screen.tsx`). Follow the same pattern on every new scrolling screen.
+- Put **`ScreenHeader`** (`@/components/screen-header`) **outside** the `Animated.ScrollView` / `Animated.FlatList`, as its first sibling inside `<Screen>`.
+- Call **`useHeaderScroll(withTabs)`** from `@/components/screen-header` to get `{ scrollY, scrollHandler, headerSpace }` (pass `true` when rendering `bottom={<GlassTabs ... />}`).
+- Use **`GlassIconButton`** (`@/components/glass`) for separated header buttons (back, search, bell, `+`, filters) and **`GlassTabs`** inside `ScreenHeader`'s `bottom` prop for page section tabs/filters.
+- Attach `onScroll={scrollHandler}` and `scrollEventThrottle={16}` to `<Animated.ScrollView>` (from `react-native-reanimated`), and reserve `paddingTop: headerSpace` in `contentContainerStyle` (plus `scrollIndicatorInsets={{ top: headerSpace }}`).
+- Applied on **Accueil** (`home-screen.tsx`), **Explorer** (`explorer-screen.tsx`), **Clubs** (`clubs-screen.tsx`), **Notifications** (`notifications-screen.tsx`), **Livre** (`book-detail-screen.tsx`), and **Avis** (`review-screen.tsx`). Follow the same pattern on every new scrolling screen.
 
 ```tsx
+import Animated from 'react-native-reanimated';
+import { GlassIconButton, GlassTabs } from '@/components/glass';
+import { ScreenHeader, useHeaderScroll } from '@/components/screen-header';
+
+const { scrollY, scrollHandler, headerSpace } = useHeaderScroll(true);
+
 <Screen halo="top">
-  {/* Fixed header: stays at the top while the content scrolls. */}
-  <ScreenHeader style={{ justifyContent: 'space-between' }}>
+  {/* Fixed header: separated glass buttons + glassy section tabs attached to header. */}
+  <ScreenHeader
+    scrollY={scrollY}
+    style={{ justifyContent: 'space-between' }}
+    bottom={<GlassTabs tabs={tabs} value={tab} onChange={setTab} />}
+  >
     <Text variant="title" accessibilityRole="header">Clubs</Text>
-    <IconButton icon={Plus} variant="accent" accessibilityLabel="Créer un club" onPress={onCreate} />
+    <GlassIconButton icon={Plus} color={colors.lavender} accessibilityLabel="Créer un club" onPress={onCreate} />
   </ScreenHeader>
 
-  <ScrollView contentContainerStyle={{ paddingBottom: tabBarSpace + 24 }}>
-    {/* search, tabs, lists… */}
-  </ScrollView>
+  <Animated.ScrollView
+    onScroll={scrollHandler}
+    scrollEventThrottle={16}
+    scrollIndicatorInsets={{ top: headerSpace }}
+    contentContainerStyle={{ paddingTop: headerSpace + 10, paddingBottom: tabBarSpace + 24 }}
+  >
+    {/* search, lists, cards… */}
+  </Animated.ScrollView>
 </Screen>
 ```
 
-❌ Do not put the header inside the `ScrollView`: it scrolls away with the content.
+❌ Do not put the header or section tabs inside the `ScrollView`: they scroll away with the content.
+❌ Do not leave `ScreenHeader` static on vertically scrolling screens without `scrollY` and `paddingTop: headerSpace`: content will clip harshly instead of sliding smoothly behind the glass header.
 
 ---
 
@@ -123,5 +140,5 @@ When a component needs a new visual style (e.g. a new `Button`, `Badge`, or `Inp
 1. **No hand-coded primitives** — did you check `reactnativereusables.com` and run `npx @react-native-reusables/cli@latest add <component>` before writing custom UI?
 2. **Use `cva` variants** for style variations rather than duplicating components.
 3. **Use `cn()`** for all `className` composition.
-4. **Fixed header on scrolling screens** — is the header outside the `ScrollView`, built with `ScreenHeader`?
+4. **Fixed glassy header on scrolling screens** — is `ScreenHeader` wired with `useHeaderScroll()` (`scrollY`, `scrollHandler`, `headerSpace`) and `<Animated.ScrollView>`?
 5. **Run `npx tsc --noEmit`** and confirm 0 TypeScript errors.
