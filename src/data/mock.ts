@@ -468,6 +468,9 @@ export const profile = {
     reading: [
       { bookId: 'fondation', progress: 0.58 },
       { bookId: 'pain-nu', progress: 0.21 },
+      { bookId: 'solaris', progress: 0.74 },
+      { bookId: 'monde-sophie', progress: 0.35 },
+      { bookId: 'dune', progress: 0.12 },
     ],
     toRead: [
       'solaris',
@@ -480,7 +483,7 @@ export const profile = {
       'alchimiste',
       'miserables',
     ],
-    read: ['etranger', 'chanson-douce', 'peste'],
+    read: ['etranger', 'chanson-douce', 'peste', 'alchimiste', 'meditations', 'miserables'],
   },
 };
 

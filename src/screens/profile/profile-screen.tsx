@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import * as ImagePicker from 'expo-image-picker';
-import { Camera, ChevronLeft, Flame, Image as ImageIcon, Moon, Sun, Trash2, X } from 'lucide-react-native';
+import { Camera, ChevronLeft, ChevronRight, Flame, Image as ImageIcon, Moon, Sun, Trash2, X } from 'lucide-react-native';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -11,13 +11,12 @@ import { BookCover } from '@/components/book-cover';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { InterestChip } from '@/components/chip';
-import { Glass, GlassIconButton } from '@/components/glass';
+import { Glass, GlassIconButton, GlassTabs } from '@/components/glass';
 import { Screen } from '@/components/halo';
 import { ProgressBar } from '@/components/progress-bar';
 import { ScreenHeader, useHeaderScroll } from '@/components/screen-header';
 import { Text } from '@/components/text';
 import { TextField } from '@/components/text-field';
-import { UnderlineTabs } from '@/components/underline-tabs';
 import { books, people, profile } from '@/data/mock';
 import { useProfile } from '@/data/profile-store';
 import { useAppTheme } from '@/data/theme-store';
@@ -33,6 +32,7 @@ const PRESET_AVATARS = [
 type Shelf = 'reading' | 'toRead' | 'read';
 
 const COVER = 98;
+const COVER_HEIGHT = Math.round(COVER / 0.7);
 const COVER_GAP = 14;
 
 /** Page 15 — Profil. */
@@ -41,6 +41,7 @@ export function ProfileScreen() {
   const insets = useSafeAreaInsets();
   const { scrollY, scrollHandler, headerSpace } = useHeaderScroll();
   const [shelf, setShelf] = useState<Shelf>('reading');
+  const [expandedShelf, setExpandedShelf] = useState(false);
 
   const me = people[profile.personId];
   const { mode, palette, toggleMode } = useAppTheme();
@@ -199,41 +200,126 @@ export function ProfileScreen() {
             </Text>
           </Card>
 
-          <UnderlineTabs<Shelf>
-            tabs={[
-              { value: 'reading', label: `En cours · ${shelves.reading.length}` },
-              { value: 'toRead', label: `À lire · ${shelves.toRead.length}` },
-              { value: 'read', label: `Lus · ${stats.read}` },
-            ]}
-            value={shelf}
-            onChange={setShelf}
-            style={{ marginTop: 16 }}
-          />
-
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: COVER_GAP, rowGap: 18, marginTop: 14 }}>
-            {shelfBooks.map(({ bookId, progress }) => (
-              <Pressable
-                key={bookId}
-                accessibilityRole="button"
-                accessibilityLabel={`${books[bookId].title}${progress != null ? `, lu à ${Math.round(progress * 100)} %` : ''}`}
-                onPress={() => openBook(bookId)}
-                style={({ pressed }) => ({ width: COVER, opacity: pressed ? 0.8 : 1 })}
-              >
-                <BookCover book={books[bookId]} width={COVER} />
-                {progress != null ? (
-                  <>
-                    <ProgressBar value={progress} height={4} style={{ marginTop: 8 }} />
-                    <Text variant="label" weight="regular" color={colors.ink2} style={{ marginTop: 2 }}>
-                      {Math.round(progress * 100)}
-                      {'\u00A0'}%
-                    </Text>
-                  </>
-                ) : null}
-              </Pressable>
-            ))}
+          <View style={{ marginHorizontal: -layout.screenMargin, marginTop: 18 }}>
+            <GlassTabs<Shelf>
+              tabs={[
+                { value: 'reading', label: `En cours · ${shelves.reading.length}` },
+                { value: 'toRead', label: `À lire · ${shelves.toRead.length}` },
+                { value: 'read', label: `Lus · ${stats.read}` },
+              ]}
+              value={shelf}
+              onChange={(next) => {
+                setShelf(next);
+                setExpandedShelf(false);
+              }}
+            />
           </View>
-          {hiddenRead > 0 ? (
-            <Text variant="caption" color={colors.ink3} style={{ marginTop: 14 }}>
+
+          {!expandedShelf ? (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={{ marginHorizontal: -layout.screenMargin, marginTop: 14 }}
+              contentContainerStyle={{ paddingHorizontal: layout.screenMargin, gap: COVER_GAP }}
+            >
+              {shelfBooks.slice(0, 3).map(({ bookId, progress }) => (
+                <Pressable
+                  key={bookId}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${books[bookId].title}${progress != null ? `, lu à ${Math.round(progress * 100)} %` : ''}`}
+                  onPress={() => openBook(bookId)}
+                  style={({ pressed }) => ({ width: COVER, opacity: pressed ? 0.8 : 1 })}
+                >
+                  <BookCover book={books[bookId]} width={COVER} />
+                  {progress != null ? (
+                    <>
+                      <ProgressBar value={progress} height={4} style={{ marginTop: 8 }} />
+                      <Text variant="label" weight="regular" color={colors.ink2} style={{ marginTop: 2 }}>
+                        {Math.round(progress * 100)}
+                        {'\u00A0'}%
+                      </Text>
+                    </>
+                  ) : null}
+                </Pressable>
+              ))}
+
+              {shelfBooks.length > 3 ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Voir les ${shelfBooks.length - 3} autres livres`}
+                  onPress={() => setExpandedShelf(true)}
+                  style={({ pressed }) => ({ width: COVER, opacity: pressed ? 0.75 : 1 })}
+                >
+                  <Glass
+                    radius={radius.cover}
+                    style={{
+                      width: COVER,
+                      height: COVER_HEIGHT,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      gap: 8,
+                      paddingHorizontal: 10,
+                    }}
+                  >
+                    <View
+                      style={{
+                        width: 38,
+                        height: 38,
+                        borderRadius: 19,
+                        backgroundColor: palette.tabActivePill,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <ChevronRight size={20} color={palette.lavender} strokeWidth={2.2} />
+                    </View>
+                    <Text variant="label" weight="semibold" color={colors.lavender} align="center">
+                      Voir plus
+                    </Text>
+                    <Text variant="caption" color={colors.ink3} align="center">
+                      +{shelfBooks.length - 3} livres
+                    </Text>
+                  </Glass>
+                </Pressable>
+              ) : null}
+            </ScrollView>
+          ) : (
+            <>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: COVER_GAP, rowGap: 18, marginTop: 14 }}>
+                {shelfBooks.map(({ bookId, progress }) => (
+                  <Pressable
+                    key={bookId}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${books[bookId].title}${progress != null ? `, lu à ${Math.round(progress * 100)} %` : ''}`}
+                    onPress={() => openBook(bookId)}
+                    style={({ pressed }) => ({ width: COVER, opacity: pressed ? 0.8 : 1 })}
+                  >
+                    <BookCover book={books[bookId]} width={COVER} />
+                    {progress != null ? (
+                      <>
+                        <ProgressBar value={progress} height={4} style={{ marginTop: 8 }} />
+                        <Text variant="label" weight="regular" color={colors.ink2} style={{ marginTop: 2 }}>
+                          {Math.round(progress * 100)}
+                          {'\u00A0'}%
+                        </Text>
+                      </>
+                    ) : null}
+                  </Pressable>
+                ))}
+              </View>
+              <Pressable
+                onPress={() => setExpandedShelf(false)}
+                accessibilityRole="button"
+                style={({ pressed }) => ({ alignSelf: 'flex-start', marginTop: 14, opacity: pressed ? 0.65 : 1 })}
+              >
+                <Text variant="label" weight="semibold" color={colors.lavender}>
+                  Réduire
+                </Text>
+              </Pressable>
+            </>
+          )}
+          {expandedShelf && hiddenRead > 0 ? (
+            <Text variant="caption" color={colors.ink3} style={{ marginTop: 8 }}>
               Et {hiddenRead} autres livres lus
             </Text>
           ) : null}
