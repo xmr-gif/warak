@@ -6,7 +6,8 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Plus, Star, X } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -14,7 +15,6 @@ import { BookCover } from '@/components/book-cover';
 import { Card } from '@/components/card';
 import { Screen } from '@/components/halo';
 import { IconButton } from '@/components/icon-button';
-import { SegmentedControl } from '@/components/segmented-control';
 import { Text } from '@/components/text';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -22,19 +22,20 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Text as UIText } from '@/components/ui/text';
 import { books } from '@/data/mock';
+import type { RootStackParamList } from '@/navigation/types';
 import { colors, sans, layout, radius } from '@/theme';
 
 export function NewPostModal() {
   const navigation = useNavigation();
+  const route = useRoute<NativeStackScreenProps<RootStackParamList, 'NouvellePublication'>['route']>();
   const insets = useSafeAreaInsets();
 
-  const [postType, setPostType] = useState<'avis' | 'article'>('avis');
   const [rating, setRating] = useState(4);
   const [content, setContent] = useState('');
   const [hasSpoilers, setHasSpoilers] = useState(false);
   const [themes, setThemes] = useState(['Récit de vie', 'Maroc']);
 
-  const selectedBook = books['pain-nu'];
+  const selectedBook = books[route.params?.bookId ?? 'pain-nu'] ?? books['pain-nu'];
 
   const ratingLabels: Record<number, string> = {
     1: '1/5 · Pas aimé',
@@ -69,7 +70,7 @@ export function NewPostModal() {
               onPress={() => navigation.goBack()}
             />
             <Text variant="headline" style={styles.modalTitle}>
-              Nouvelle publication
+              Nouvel avis
             </Text>
             <Pressable
               onPress={() => navigation.goBack()}
@@ -81,18 +82,6 @@ export function NewPostModal() {
                 Brouillon
               </Text>
             </Pressable>
-          </View>
-
-          {/* Onglets Avis / Article */}
-          <View style={styles.segmentedWrap}>
-            <SegmentedControl
-              options={[
-                { value: 'avis', label: 'Avis' },
-                { value: 'article', label: 'Article' },
-              ]}
-              value={postType}
-              onChange={(val) => setPostType(val as any)}
-            />
           </View>
 
           {/* Fiche livre sélectionné */}
@@ -236,9 +225,6 @@ const styles = StyleSheet.create({
   },
   draftBtn: {
     padding: 6,
-  },
-  segmentedWrap: {
-    marginBottom: 4,
   },
   bookCard: {
     flexDirection: 'row',
