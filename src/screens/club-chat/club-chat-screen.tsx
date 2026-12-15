@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, FlatList, Keyboard, KeyboardAvoidingView, Pressable, StyleSheet, View } from 'react-native';
-import { BookOpen, ChevronLeft, Ellipsis, Plus, Send } from 'lucide-react-native';
+import { BellOff, BookOpen, ChevronLeft, Ellipsis, Plus, Send } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ClubIcon } from '@/components/club-icon';
@@ -24,8 +24,9 @@ type Row =
 /** Page 13 — Discussion d'un club. */
 export function ClubChatScreen({ route, navigation }: RootScreenProps<'ClubChat'>) {
   const insets = useSafeAreaInsets();
-  const { allClubs, messagesOf, send, toggleLike, markRead } = useClubs();
+  const { allClubs, messagesOf, send, toggleLike, markRead, isMuted, toggleMute } = useClubs();
   const club = allClubs[route.params.clubId] ?? clubs[route.params.clubId];
+  const muted = isMuted(club.id);
   const book = books[club.bookId];
   const messages = messagesOf(club.id);
   const typing = typingIn[club.id];
@@ -83,9 +84,12 @@ export function ClubChatScreen({ route, navigation }: RootScreenProps<'ClubChat'
           >
             <ClubIcon category={club.category} icon={club.icon} size={40} />
             <View style={{ flex: 1 }}>
-              <Text variant="button" numberOfLines={1}>
-                {club.name}
-              </Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <Text variant="button" numberOfLines={1} style={{ flexShrink: 1 }}>
+                  {club.name}
+                </Text>
+                {muted ? <BellOff size={14} color={colors.ink3} /> : null}
+              </View>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
                 <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: colors.online }} />
                 <Text variant="caption" color={colors.ink2}>
@@ -101,8 +105,11 @@ export function ClubChatScreen({ route, navigation }: RootScreenProps<'ClubChat'
             accessibilityLabel="Options de la discussion"
             onPress={() =>
               Alert.alert(club.name, undefined, [
-                { text: 'Rechercher dans la discussion' },
-                { text: 'Couper les notifications' },
+                {
+                  text: muted ? 'Réactiver les notifications' : 'Couper les notifications',
+                  onPress: () => toggleMute(club.id),
+                },
+                { text: 'Ouvrir la fiche du club', onPress: () => navigation.navigate('ClubDetail', { clubId: club.id }) },
                 { text: 'Annuler', style: 'cancel' },
               ])
             }

@@ -3,7 +3,7 @@ import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { Check, ChevronRight, Search, SlidersHorizontal, Star, X } from 'lucide-react-native';
+import { Check, ChevronLeft, ChevronRight, Search, SlidersHorizontal, Star, X } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BookCover } from '@/components/book-cover';
@@ -86,9 +86,17 @@ export function ExplorerScreen() {
           />
         }
       >
-        <Text variant="title" accessibilityRole="header">
-          Explorer
-        </Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <GlassIconButton
+            icon={ChevronLeft}
+            iconSize={22}
+            accessibilityLabel="Retour"
+            onPress={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Tabs'))}
+          />
+          <Text variant="title" accessibilityRole="header">
+            Explorer
+          </Text>
+        </View>
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
           <GlassIconButton
             icon={SlidersHorizontal}

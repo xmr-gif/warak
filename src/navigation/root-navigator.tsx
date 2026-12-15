@@ -12,6 +12,7 @@ import { ClubDetailScreen } from '@/screens/club-detail/club-detail-screen';
 import { ClubsScreen } from '@/screens/clubs/clubs-screen';
 import { ExplorerScreen } from '@/screens/explorer/explorer-screen';
 import { HomeScreen } from '@/screens/home/home-screen';
+import { MessagesScreen } from '@/screens/messages/messages-screen';
 import { NewPostModal } from '@/screens/new-post/new-post-modal';
 import { NotificationsScreen } from '@/screens/notifications/notifications-screen';
 import { ProfileScreen } from '@/screens/profile/profile-screen';
@@ -35,7 +36,7 @@ function TabsNavigator() {
       }}
     >
       <Tabs.Screen name="Accueil" component={HomeScreen} />
-      <Tabs.Screen name="Explorer" component={ExplorerScreen} />
+      <Tabs.Screen name="Messages" component={MessagesScreen} />
       <Tabs.Screen name="Clubs" component={ClubsScreen} />
       <Tabs.Screen name="Notifications" component={NotificationsScreen} />
     </Tabs.Navigator>
@@ -71,6 +72,7 @@ export function RootNavigator() {
       <Stack.Screen name="Tabs" component={TabsNavigator} options={{ animation: 'fade' }} />
 
       {/* Écrans de détails et modales (pages 8, 9, 10, 12, 13, 14 du PDF) */}
+      <Stack.Screen name="Explorer" component={ExplorerScreen} />
       <Stack.Screen name="ClubDetail" component={ClubDetailScreen} />
       <Stack.Screen name="ClubChat" component={ClubChatScreen} />
       <Stack.Screen name="Profil" component={ProfileScreen} />
@@ -112,11 +114,12 @@ export const linking: LinkingOptions<RootStackParamList> = {
       Tabs: {
         screens: {
           Accueil: '',
-          Explorer: 'explorer',
+          Messages: 'messages',
           Clubs: 'clubs',
           Notifications: 'notifications',
         },
       },
+      Explorer: 'explorer',
       ClubDetail: 'clubs/:clubId',
       ClubChat: 'clubs/:clubId/discussion',
       Profil: 'profil',

@@ -1,19 +1,20 @@
 import { Pressable, View } from 'react-native';
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
-import { Bell, House, Plus, Search, Users } from 'lucide-react-native';
+import { Bell, House, MessageCircle, Plus, Users } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { IconComponent } from '@/components/button';
 import { Glass } from '@/components/glass';
 import { Text } from '@/components/text';
 import { useClubs } from '@/data/clubs-store';
-import { clubs, initialNotifications } from '@/data/mock';
+import { initialNotifications } from '@/data/mock';
+import { useAppTheme } from '@/data/theme-store';
 import { colors, shadows } from '@/theme';
 import type { TabParamList } from './types';
 
 const tabs: Record<keyof TabParamList, { label: string; icon: IconComponent }> = {
   Accueil: { label: 'Accueil', icon: House },
-  Explorer: { label: 'Explorer', icon: Search },
+  Messages: { label: 'Messages', icon: MessageCircle },
   Clubs: { label: 'Clubs', icon: Users },
   Notifications: { label: 'Activité', icon: Bell },
 };
@@ -27,15 +28,16 @@ export function useTabBarSpace() {
 /** « Barre d'onglets · 92 avec zone sûre » : 4 onglets et le bouton « + » au centre. */
 export function TabBar({ state, navigation }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
-  const { memberships, unreadOf } = useClubs();
-  const clubsUnread = memberships.some((id) => clubs[id] && unreadOf(id, clubs[id].unread) > 0);
+  const { palette } = useAppTheme();
+  const { allClubs, memberships, unreadOf } = useClubs();
+  const messagesUnread = memberships.some((id) => allClubs[id] && unreadOf(id, allClubs[id].unread) > 0);
   const hasUnreadNotifs = initialNotifications.some((n) => n.unread);
 
   const renderTab = (index: number) => {
     const route = state.routes[index];
     const { label, icon: Icon } = tabs[route.name as keyof TabParamList];
     const focused = state.index === index;
-    const color = focused ? colors.lavender : colors.ink3;
+    const color = focused ? palette.lavender : palette.ink3;
     const onPress = () => {
       const event = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
       if (!focused && !event.defaultPrevented) navigation.navigate(route.name, route.params);
@@ -56,12 +58,12 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
             gap: 3,
             height: 54,
             borderRadius: 27,
-            backgroundColor: focused ? 'rgba(255,255,255,0.1)' : 'transparent',
+            backgroundColor: focused ? palette.tabActivePill : 'transparent',
           }}
         >
           <View>
             <Icon size={24} color={color} strokeWidth={1.9} />
-            {(route.name === 'Clubs' && clubsUnread) || (route.name === 'Notifications' && hasUnreadNotifs) ? (
+            {(route.name === 'Messages' && messagesUnread) || (route.name === 'Notifications' && hasUnreadNotifs) ? (
               <View
                 style={{
                   position: 'absolute',
@@ -105,14 +107,14 @@ export function TabBar({ state, navigation }: BottomTabBarProps) {
               width: 48,
               height: 48,
               borderRadius: 24,
-              backgroundColor: colors.lavender,
+              backgroundColor: palette.lavender,
               alignItems: 'center',
               justifyContent: 'center',
               boxShadow: shadows.accentGlow,
               opacity: pressed ? 0.8 : 1,
             })}
           >
-            <Plus size={24} color={colors.onAccent} strokeWidth={2} />
+            <Plus size={24} color={palette.onAccent} strokeWidth={2} />
           </Pressable>
         </View>
         {renderTab(2)}

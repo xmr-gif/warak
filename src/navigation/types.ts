@@ -4,7 +4,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 /** Onglets de la barre du bas (le « + » central ouvre une modale, ce n'est pas un onglet). */
 export type TabParamList = {
   Accueil: undefined;
-  Explorer: undefined;
+  Messages: undefined;
   Clubs: undefined;
   Notifications: undefined;
 };
@@ -18,6 +18,7 @@ export type RootStackParamList = {
 
   // Application principale (pages 6 à 15 du PDF)
   Tabs: NavigatorScreenParams<TabParamList> | undefined;
+  Explorer: undefined;
   ClubDetail: { clubId: string };
   ClubChat: { clubId: string };
   Profil: undefined;

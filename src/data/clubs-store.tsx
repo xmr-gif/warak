@@ -15,6 +15,9 @@ type ClubsState = {
   join: (clubId: string) => void;
   leave: (clubId: string) => void;
   createClub: (input: { name: string; topic: string; category: Category }) => Club;
+  mutedClubs: string[];
+  isMuted: (clubId: string) => boolean;
+  toggleMute: (clubId: string) => void;
   messagesOf: (clubId: string) => Message[];
   send: (clubId: string, text: string) => void;
   toggleLike: (clubId: string, messageId: string) => void;
@@ -38,6 +41,7 @@ export function ClubsProvider({ children }: { children: ReactNode }) {
   const [memberships, setMemberships] = useState<string[]>(initialMemberships);
   const [messages, setMessages] = useState<Record<string, Message[]>>(initialMessages);
   const [readClubs, setReadClubs] = useState<string[]>([]);
+  const [mutedClubs, setMutedClubs] = useState<string[]>([]);
 
   const value = useMemo<ClubsState>(
     () => ({
@@ -76,6 +80,10 @@ export function ClubsProvider({ children }: { children: ReactNode }) {
         setMemberships((m) => [id, ...m]);
         return created;
       },
+      mutedClubs,
+      isMuted: (id) => mutedClubs.includes(id),
+      toggleMute: (id) =>
+        setMutedClubs((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id])),
       messagesOf: (id) => messages[id] ?? [],
       send: (id, text) =>
         setMessages((all) => ({
@@ -101,9 +109,9 @@ export function ClubsProvider({ children }: { children: ReactNode }) {
           ),
         })),
       markRead: (id) => setReadClubs((r) => (r.includes(id) ? r : [...r, id])),
-      unreadOf: (id, initial) => (readClubs.includes(id) ? 0 : initial),
+      unreadOf: (id, initial) => (readClubs.includes(id) || mutedClubs.includes(id) ? 0 : initial),
     }),
-    [allClubs, memberships, messages, readClubs],
+    [allClubs, memberships, messages, readClubs, mutedClubs],
   );
 
   return <ClubsContext value={value}>{children}</ClubsContext>;
