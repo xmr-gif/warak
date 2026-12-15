@@ -1,14 +1,19 @@
 import { useState } from 'react';
 import {
+  Alert,
   KeyboardAvoidingView,
+  Modal,
   Platform,
   Pressable,
   ScrollView,
+  Share,
   StyleSheet,
   TextInput,
   View,
 } from 'react-native';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
+import type { NativeStackScreenProps } from '@react-navigation/native-stack';
+import Animated from 'react-native-reanimated';
 import {
   Bookmark,
   ChevronLeft,
@@ -24,15 +29,18 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Avatar } from '@/components/avatar';
 import { BookCover } from '@/components/book-cover';
 import { Card } from '@/components/card';
+import { Glass, GlassIconButton } from '@/components/glass';
 import { Screen } from '@/components/halo';
 import { IconButton } from '@/components/icon-button';
+import { ScreenHeader, useHeaderScroll } from '@/components/screen-header';
 import { Text } from '@/components/text';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Text as UIText } from '@/components/ui/text';
 import { books, people } from '@/data/mock';
-import { colors, fonts, layout, radius, type Category } from '@/theme';
+import type { RootStackParamList } from '@/navigation/types';
+import { colors, sans, layout, radius, type Category } from '@/theme';
 
 type CommentItem = {
   id: string;
@@ -45,11 +53,14 @@ type CommentItem = {
 
 export function ReviewScreen() {
   const navigation = useNavigation();
+  const route = useRoute<NativeStackScreenProps<RootStackParamList, 'Avis'>['route']>();
   const insets = useSafeAreaInsets();
+  const { scrollY, scrollHandler, headerSpace } = useHeaderScroll();
 
   const [isFollowing, setIsFollowing] = useState(false);
   const [liked, setLiked] = useState(false);
   const [bookmarked, setBookmarked] = useState(false);
+  const [optionsOpen, setOptionsOpen] = useState(false);
   const [commentText, setCommentText] = useState('');
   const [commentsList, setCommentsList] = useState<CommentItem[]>([
     {
@@ -71,7 +82,12 @@ export function ReviewScreen() {
   ]);
 
   const author = people.yassine;
-  const book = books['chanson-douce'];
+  const book = books[route.params?.bookId ?? 'chanson-douce'] ?? books['chanson-douce'];
+
+  const handleShare = () =>
+    Share.share({
+      message: `Avis de ${author.name} sur « ${book.title} » sur Warak`,
+    });
 
   const handleSendComment = () => {
     if (!commentText.trim()) return;
@@ -96,32 +112,39 @@ export function ReviewScreen() {
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         <View style={{ flex: 1 }}>
-          <ScrollView
+          <ScreenHeader scrollY={scrollY} style={{ justifyContent: 'space-between' }}>
+            <GlassIconButton
+              icon={ChevronLeft}
+              iconSize={22}
+              accessibilityLabel="Retour"
+              onPress={() => navigation.goBack()}
+            />
+            <Text variant="headline" style={styles.navTitle}>
+              Avis
+            </Text>
+            <GlassIconButton
+              icon={MoreHorizontal}
+              iconSize={20}
+              accessibilityLabel="Options"
+              onPress={() => setOptionsOpen(true)}
+            />
+          </ScreenHeader>
+
+          <Animated.ScrollView
+            onScroll={scrollHandler}
+            scrollEventThrottle={16}
+            scrollIndicatorInsets={{ top: headerSpace }}
             contentContainerStyle={[
               styles.container,
-              { paddingTop: Math.max(insets.top, 14), paddingBottom: 90 },
+              {
+                paddingTop: headerSpace + 10,
+                paddingBottom: Math.max(insets.bottom, 16) + 90,
+                paddingLeft: layout.screenMargin + insets.left,
+                paddingRight: layout.screenMargin + insets.right,
+              },
             ]}
             showsVerticalScrollIndicator={false}
           >
-            {/* Barre de navigation */}
-            <View style={styles.navRow}>
-              <IconButton
-                icon={ChevronLeft}
-                variant="plain"
-                iconSize={24}
-                accessibilityLabel="Retour"
-                onPress={() => navigation.goBack()}
-              />
-              <Text variant="headline" style={styles.navTitle}>
-                Avis
-              </Text>
-              <IconButton
-                icon={MoreHorizontal}
-                variant="plain"
-                iconSize={20}
-                accessibilityLabel="Options"
-              />
-            </View>
 
             {/* Auteur du post */}
             <View style={styles.authorRow}>
@@ -213,7 +236,13 @@ export function ReviewScreen() {
                   </Text>
                 </View>
 
-                <IconButton icon={Share2} variant="plain" iconSize={20} accessibilityLabel="Partager" />
+                <IconButton
+                  icon={Share2}
+                  variant="plain"
+                  iconSize={20}
+                  accessibilityLabel="Partager"
+                  onPress={handleShare}
+                />
               </View>
 
               <Pressable
@@ -258,7 +287,7 @@ export function ReviewScreen() {
                 </View>
               ))}
             </View>
-          </ScrollView>
+          </Animated.ScrollView>
 
           {/* Champ de commentaire fixé en bas */}
           <View
@@ -292,6 +321,45 @@ export function ReviewScreen() {
           </View>
         </View>
       </KeyboardAvoidingView>
+
+      <Modal visible={optionsOpen} transparent animationType="fade" onRequestClose={() => setOptionsOpen(false)}>
+        <Pressable
+          style={{ flex: 1, justifyContent: 'flex-end', padding: layout.screenMargin, paddingBottom: Math.max(insets.bottom, 20), backgroundColor: 'rgba(8,7,13,0.65)' }}
+          onPress={() => setOptionsOpen(false)}
+        >
+          <Glass radius={24} strong style={{ paddingVertical: 6 }}>
+            <Pressable
+              onPress={() => {
+                setOptionsOpen(false);
+                handleShare();
+              }}
+              style={{ paddingHorizontal: 20, paddingVertical: 15 }}
+            >
+              <Text variant="bodyStrong">Partager l'avis</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => {
+                setBookmarked((prev) => !prev);
+                setOptionsOpen(false);
+              }}
+              style={{ paddingHorizontal: 20, paddingVertical: 15, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line }}
+            >
+              <Text variant="bodyStrong">{bookmarked ? 'Retirer des enregistrés' : 'Enregistrer cet avis'}</Text>
+            </Pressable>
+            <Pressable
+              onPress={() => {
+                setOptionsOpen(false);
+                Alert.alert('Signalement', 'Merci, cet avis a été signalé à la modération.');
+              }}
+              style={{ paddingHorizontal: 20, paddingVertical: 15, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line }}
+            >
+              <Text variant="bodyStrong" color={colors.like}>
+                Signaler cet avis
+              </Text>
+            </Pressable>
+          </Glass>
+        </Pressable>
+      </Modal>
     </Screen>
   );
 }
@@ -435,7 +503,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   commentInput: {
-    fontFamily: fonts.regular,
+    ...sans.regular,
     fontSize: 15,
     color: colors.ink,
   },

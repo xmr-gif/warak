@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, Share, StyleSheet, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackNavigationProp, NativeStackScreenProps } from '@react-navigation/native-stack';
 import { Bookmark, ChevronLeft, PenLine, Share2, Star } from 'lucide-react-native';
@@ -8,8 +9,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Avatar } from '@/components/avatar';
 import { BookCover } from '@/components/book-cover';
 import { Card } from '@/components/card';
+import { GlassIconButton } from '@/components/glass';
 import { Screen } from '@/components/halo';
 import { IconButton } from '@/components/icon-button';
+import { ScreenHeader, useHeaderScroll } from '@/components/screen-header';
 import { SegmentedControl } from '@/components/segmented-control';
 import { Text } from '@/components/text';
 import { Badge } from '@/components/ui/badge';
@@ -25,6 +28,7 @@ export function BookDetailScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const route = useRoute<NativeStackScreenProps<RootStackParamList, 'Livre'>['route']>();
   const insets = useSafeAreaInsets();
+  const { scrollY, scrollHandler, headerSpace } = useHeaderScroll();
 
   const bookId = route.params?.bookId ?? 'pain-nu';
   const book = books[bookId] ?? books['pain-nu'];
@@ -35,34 +39,50 @@ export function BookDetailScreen() {
   return (
     <Screen halo="top">
       <View style={{ flex: 1 }}>
-        <ScrollView
+        {/* Barre du haut fixe : boutons séparés vitrés, en-tête vitré au défilement. */}
+        <ScreenHeader scrollY={scrollY} style={{ justifyContent: 'space-between' }}>
+          <GlassIconButton
+            icon={ChevronLeft}
+            iconSize={22}
+            accessibilityLabel="Retour"
+            onPress={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Tabs'))}
+          />
+          <View style={styles.topRightActions}>
+            <GlassIconButton
+              icon={Share2}
+              iconSize={20}
+              accessibilityLabel="Partager"
+              onPress={() =>
+                Share.share({
+                  message: `Découvre « ${book.title} » de ${book.author} sur Warak !`,
+                })
+              }
+            />
+            <GlassIconButton
+              icon={Bookmark}
+              iconSize={20}
+              color={bookmarked ? colors.lavender : colors.ink}
+              accessibilityLabel="Enregistrer"
+              onPress={() => setBookmarked((prev) => !prev)}
+            />
+          </View>
+        </ScreenHeader>
+
+        <Animated.ScrollView
+          onScroll={scrollHandler}
+          scrollEventThrottle={16}
+          scrollIndicatorInsets={{ top: headerSpace }}
           contentContainerStyle={[
             styles.container,
-            { paddingTop: Math.max(insets.top, 14), paddingBottom: Math.max(insets.bottom, 24) + 80 },
+            {
+              paddingTop: headerSpace + 10,
+              paddingBottom: Math.max(insets.bottom, 24) + 84,
+              paddingLeft: layout.screenMargin + insets.left,
+              paddingRight: layout.screenMargin + insets.right,
+            },
           ]}
           showsVerticalScrollIndicator={false}
         >
-          {/* Barre du haut */}
-          <View style={styles.navRow}>
-            <IconButton
-              icon={ChevronLeft}
-              variant="surface"
-              iconSize={22}
-              accessibilityLabel="Retour"
-              onPress={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Tabs'))}
-            />
-            <View style={styles.topRightActions}>
-              <IconButton icon={Share2} variant="surface" iconSize={20} accessibilityLabel="Partager" />
-              <IconButton
-                icon={Bookmark}
-                variant="surface"
-                iconSize={20}
-                accessibilityLabel="Enregistrer"
-                onPress={() => setBookmarked((prev) => !prev)}
-                style={bookmarked ? { backgroundColor: colors.surfaceRaised } : undefined}
-              />
-            </View>
-          </View>
 
           {/* Couverture centrée */}
           <View style={styles.coverWrapper}>
@@ -163,7 +183,7 @@ export function BookDetailScreen() {
               {"Récit autobiographique d'un enfant du Rif confronté à la faim, à la violence et à la rue dans le Maroc des années 1940. Un texte brut et sans fard, devenu un classique de la littérature marocaine."}
             </Text>
           </View>
-        </ScrollView>
+        </Animated.ScrollView>
 
         {/* Barre d'action fixe en bas */}
         <View
@@ -175,7 +195,7 @@ export function BookDetailScreen() {
           <Button
             variant="default"
             size="default"
-            onPress={() => navigation.navigate('NouvellePublication')}
+            onPress={() => navigation.navigate('NouvellePublication', { bookId: book.id })}
             accessibilityLabel="Écrire un avis sur ce livre"
             style={styles.reviewBtn}
           >
@@ -186,6 +206,7 @@ export function BookDetailScreen() {
             icon={Bookmark}
             variant="surface"
             iconSize={22}
+            color={bookmarked ? colors.lavender : colors.ink}
             accessibilityLabel="Enregistrer le livre"
             onPress={() => setBookmarked((prev) => !prev)}
             style={styles.bookmarkBtn}
@@ -199,12 +220,6 @@ export function BookDetailScreen() {
 const styles = StyleSheet.create({
   container: {
     paddingHorizontal: layout.screenMargin,
-  },
-  navRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 16,
   },
   topRightActions: {
     flexDirection: 'row',

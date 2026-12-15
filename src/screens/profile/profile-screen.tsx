@@ -1,7 +1,8 @@
 import { useState } from 'react';
-import { Alert, Pressable, ScrollView, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, View } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
-import { Flame, Sun } from 'lucide-react-native';
+import { ChevronLeft, Flame, Sun, X } from 'lucide-react-native';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/avatar';
@@ -9,13 +10,14 @@ import { BookCover } from '@/components/book-cover';
 import { Button } from '@/components/button';
 import { Card } from '@/components/card';
 import { InterestChip } from '@/components/chip';
+import { Glass, GlassIconButton } from '@/components/glass';
 import { Screen } from '@/components/halo';
-import { IconButton } from '@/components/icon-button';
 import { ProgressBar } from '@/components/progress-bar';
+import { ScreenHeader, useHeaderScroll } from '@/components/screen-header';
 import { Text } from '@/components/text';
+import { TextField } from '@/components/text-field';
 import { UnderlineTabs } from '@/components/underline-tabs';
 import { books, people, profile } from '@/data/mock';
-import { useTabBarSpace } from '@/navigation/tab-bar';
 import { colors, gradients, layout, radius } from '@/theme';
 
 type Shelf = 'reading' | 'toRead' | 'read';
@@ -27,10 +29,31 @@ const COVER_GAP = 14;
 export function ProfileScreen() {
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
-  const tabBarSpace = useTabBarSpace();
+  const { scrollY, scrollHandler, headerSpace } = useHeaderScroll();
   const [shelf, setShelf] = useState<Shelf>('reading');
 
   const me = people[profile.personId];
+  const [displayName, setDisplayName] = useState(me.name);
+  const [handle, setHandle] = useState(profile.handle);
+  const [bio, setBio] = useState(profile.bio);
+  const [editOpen, setEditOpen] = useState(false);
+  const [draftName, setDraftName] = useState(me.name);
+  const [draftHandle, setDraftHandle] = useState(profile.handle);
+  const [draftBio, setDraftBio] = useState(profile.bio);
+
+  const openEdit = () => {
+    setDraftName(displayName);
+    setDraftHandle(handle);
+    setDraftBio(bio);
+    setEditOpen(true);
+  };
+
+  const saveEdit = () => {
+    if (draftName.trim()) setDisplayName(draftName.trim());
+    if (draftHandle.trim()) setHandle(draftHandle.trim());
+    setBio(draftBio.trim());
+    setEditOpen(false);
+  };
   const { stats, goal, shelves } = profile;
   const left = goal.target - goal.done;
   const openBook = (bookId: string) => navigation.navigate('Livre', { bookId });
@@ -43,29 +66,54 @@ export function ProfileScreen() {
 
   return (
     <Screen halo={['topStrong', 'rightPink']}>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: tabBarSpace + 24 }}>
-        <View style={{ paddingHorizontal: layout.screenMargin, marginTop: insets.top + 13 }}>
+      <ScreenHeader scrollY={scrollY} style={{ justifyContent: 'space-between' }}>
+        <GlassIconButton
+          icon={ChevronLeft}
+          iconSize={22}
+          accessibilityLabel="Retour"
+          onPress={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('Tabs'))}
+        />
+        <GlassIconButton
+          icon={Sun}
+          accessibilityLabel="Apparence"
+          onPress={() => Alert.alert('Apparence', "Le thème clair n'est pas encore disponible.")}
+        />
+      </ScreenHeader>
+
+      <Animated.ScrollView
+        onScroll={scrollHandler}
+        scrollEventThrottle={16}
+        scrollIndicatorInsets={{ top: headerSpace }}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{
+          paddingTop: headerSpace + 10,
+          paddingBottom: Math.max(insets.bottom, 24) + 24,
+          paddingLeft: insets.left,
+          paddingRight: insets.right,
+        }}
+      >
+        <View style={{ paddingHorizontal: layout.screenMargin }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
             <Avatar variant="ring" initials={me.initials} size={84} />
-            <View style={{ flex: 1, paddingRight: 52 }}>
+            <View style={{ flex: 1 }}>
               <Text variant="headlineSm" accessibilityRole="header" numberOfLines={1}>
-                {me.name}
+                {displayName}
               </Text>
               <Text variant="label" weight="regular" color={colors.ink3} style={{ marginTop: 4 }}>
-                {profile.handle}
+                {handle}
               </Text>
               <Button
                 size="md"
                 variant="secondary"
                 title="Modifier le profil"
-                onPress={() => Alert.alert('Modifier le profil', "L'édition du profil arrive bientôt.")}
+                onPress={openEdit}
                 style={{ alignSelf: 'flex-start', marginTop: 9 }}
               />
             </View>
           </View>
 
           <Text variant="bodySm" style={{ marginTop: 8 }}>
-            {profile.bio}
+            {bio}
           </Text>
 
           <View style={{ flexDirection: 'row', gap: 10, marginTop: 18 }}>
@@ -144,14 +192,26 @@ export function ProfileScreen() {
             </Text>
           ) : null}
         </View>
-      </ScrollView>
+      </Animated.ScrollView>
 
-      <IconButton
-        icon={Sun}
-        accessibilityLabel="Apparence"
-        onPress={() => Alert.alert('Apparence', "Le thème clair n'est pas encore disponible.")}
-        style={{ position: 'absolute', top: insets.top + layout.headerTop, right: layout.screenMargin }}
-      />
+      <Modal visible={editOpen} transparent animationType="fade" onRequestClose={() => setEditOpen(false)}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          style={{ flex: 1, justifyContent: 'center', paddingHorizontal: layout.screenMargin, backgroundColor: 'rgba(8,7,13,0.72)' }}
+        >
+          <Pressable style={{ position: 'absolute', inset: 0 }} onPress={() => setEditOpen(false)} />
+          <Glass radius={26} strong style={{ padding: 20, gap: 14 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Text variant="headlineSm">Modifier le profil</Text>
+              <GlassIconButton icon={X} size={36} iconSize={18} accessibilityLabel="Fermer" onPress={() => setEditOpen(false)} />
+            </View>
+            <TextField placeholder="Nom affiché" value={draftName} onChangeText={setDraftName} />
+            <TextField placeholder="@pseudo" value={draftHandle} onChangeText={setDraftHandle} autoCapitalize="none" />
+            <TextField placeholder="Bio" value={draftBio} onChangeText={setDraftBio} />
+            <Button title="Enregistrer" onPress={saveEdit} disabled={!draftName.trim()} />
+          </Glass>
+        </KeyboardAvoidingView>
+      </Modal>
     </Screen>
   );
 }

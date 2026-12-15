@@ -1,17 +1,17 @@
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
-import { ChevronLeft } from 'lucide-react-native';
+import { Pressable, View } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button } from '@/components/button';
-import { FilterChip } from '@/components/chip';
+import { GlassTabs, HeaderProfileButton } from '@/components/glass';
 import { Screen } from '@/components/halo';
-import { IconButton } from '@/components/icon-button';
-import { ScreenHeader } from '@/components/screen-header';
+import { ScreenHeader, useHeaderScroll } from '@/components/screen-header';
 import { Text } from '@/components/text';
 import { useClubs } from '@/data/clubs-store';
 import { clubs, initialNotifications, type AppNotification, type NotificationKind } from '@/data/mock';
-import type { RootScreenProps } from '@/navigation/types';
+import { useTabBarSpace } from '@/navigation/tab-bar';
 import { colors, layout } from '@/theme';
 import { NotificationRow, NotificationThumb } from './notification-row';
 
@@ -29,9 +29,12 @@ const GROUPS = [
   { value: 'week', label: 'Cette semaine' },
 ] as const;
 
-/** Page 14 — Notifications. */
-export function NotificationsScreen({ navigation }: RootScreenProps<'Notifications'>) {
+/** Page 14 — Notifications / Activité (onglet de la barre du bas). */
+export function NotificationsScreen() {
+  const navigation = useNavigation();
   const insets = useSafeAreaInsets();
+  const tabBarSpace = useTabBarSpace();
+  const { scrollY, scrollHandler, headerSpace } = useHeaderScroll(true);
   const { join } = useClubs();
   const [items, setItems] = useState<AppNotification[]>(initialNotifications);
   const [filter, setFilter] = useState<Filter>('all');
@@ -98,43 +101,43 @@ export function NotificationsScreen({ navigation }: RootScreenProps<'Notificatio
 
   return (
     <Screen halo="topRight">
-      <ScreenHeader paddingHorizontal={8} style={{ paddingRight: layout.screenMargin }}>
-        <IconButton icon={ChevronLeft} variant="plain" iconSize={24} accessibilityLabel="Retour" onPress={navigation.goBack} />
-        <Text
-          variant="headline"
-          accessibilityRole="header"
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          minimumFontScale={0.8}
-          style={{ flex: 1, marginLeft: 2, marginRight: 6 }}
-        >
-          Notifications
+      <ScreenHeader
+        scrollY={scrollY}
+        style={{ justifyContent: 'space-between', gap: 10 }}
+        bottom={
+          <GlassTabs
+            tabs={FILTERS.map((f) => ({ value: f.value, label: f.label }))}
+            value={filter}
+            onChange={setFilter}
+          />
+        }
+      >
+        <Text variant="title" accessibilityRole="header" numberOfLines={1}>
+          Activité
         </Text>
-        <Pressable accessibilityRole="button" onPress={markAllRead} hitSlop={10}>
-          {({ pressed }) => (
-            <Text variant="label" color={colors.lavender} style={{ opacity: pressed ? 0.6 : 1 }}>
-              Tout marquer comme lu
-            </Text>
-          )}
-        </Pressable>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+          <Pressable accessibilityRole="button" onPress={markAllRead} hitSlop={10}>
+            {({ pressed }) => (
+              <Text variant="label" color={colors.lavender} style={{ opacity: pressed ? 0.6 : 1 }}>
+                Tout lire
+              </Text>
+            )}
+          </Pressable>
+          <HeaderProfileButton />
+        </View>
       </ScreenHeader>
 
-      <View>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          style={{ marginTop: 8, flexGrow: 0 }}
-          contentContainerStyle={{ paddingHorizontal: layout.screenMargin, gap: 8 }}
-        >
-          {FILTERS.map((f) => (
-            <FilterChip key={f.value} label={f.label} active={filter === f.value} onPress={() => setFilter(f.value)} />
-          ))}
-        </ScrollView>
-      </View>
-
-      <ScrollView
+      <Animated.ScrollView
+        onScroll={scrollHandler}
+        scrollEventThrottle={16}
+        scrollIndicatorInsets={{ top: headerSpace }}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingTop: 16, paddingBottom: Math.max(insets.bottom, 16) + 16 }}
+        contentContainerStyle={{
+          paddingTop: headerSpace + 12,
+          paddingBottom: tabBarSpace + 24,
+          paddingLeft: insets.left,
+          paddingRight: insets.right,
+        }}
       >
         {GROUPS.map((g) => {
           const group = visible.filter((n) => n.group === g.value);
@@ -165,7 +168,7 @@ export function NotificationsScreen({ navigation }: RootScreenProps<'Notificatio
             {"Rien de neuf ici pour l'instant."}
           </Text>
         ) : null}
-      </ScrollView>
+      </Animated.ScrollView>
     </Screen>
   );
 }
