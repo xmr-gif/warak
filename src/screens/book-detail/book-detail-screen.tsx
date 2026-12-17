@@ -14,13 +14,15 @@ import { Screen } from '@/components/halo';
 import { IconButton } from '@/components/icon-button';
 import { ScreenHeader, useHeaderScroll } from '@/components/screen-header';
 import { SegmentedControl } from '@/components/segmented-control';
+import { ProgressBar } from '@/components/progress-bar';
 import { Text } from '@/components/text';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { Separator } from '@/components/ui/separator';
 import { Text as UIText } from '@/components/ui/text';
-import { books, people } from '@/data/mock';
+import { books } from '@/data/mock';
+import { useProfile, type ReadingStatus } from '@/data/profile-store';
 import type { RootStackParamList } from '@/navigation/types';
 import { colors, layout, radius } from '@/theme';
 
@@ -29,12 +31,21 @@ export function BookDetailScreen() {
   const route = useRoute<NativeStackScreenProps<RootStackParamList, 'Livre'>['route']>();
   const insets = useSafeAreaInsets();
   const { scrollY, scrollHandler, headerSpace } = useHeaderScroll();
+  const {
+    shelves,
+    getBookStatus,
+    setBookStatus,
+    setBookProgress,
+    isBookBookmarked,
+    toggleBookBookmark,
+  } = useProfile();
 
   const bookId = route.params?.bookId ?? 'pain-nu';
   const book = books[bookId] ?? books['pain-nu'];
 
-  const [readingStatus, setReadingStatus] = useState<'a-lire' | 'en-cours' | 'lu'>('en-cours');
-  const [bookmarked, setBookmarked] = useState(false);
+  const readingStatus: ReadingStatus = getBookStatus(book.id) ?? 'a-lire';
+  const readingEntry = shelves.reading.find((r) => r.bookId === book.id);
+  const bookmarked = isBookBookmarked(book.id);
 
   return (
     <Screen halo="top">
@@ -63,7 +74,7 @@ export function BookDetailScreen() {
               iconSize={20}
               color={bookmarked ? colors.lavender : colors.ink}
               accessibilityLabel="Enregistrer"
-              onPress={() => setBookmarked((prev) => !prev)}
+              onPress={() => toggleBookBookmark(book.id)}
             />
           </View>
         </ScreenHeader>
@@ -158,9 +169,48 @@ export function BookDetailScreen() {
                 { value: 'lu', label: 'Lu' },
               ]}
               value={readingStatus}
-              onChange={(val) => setReadingStatus(val as any)}
+              onChange={(val) => setBookStatus(book.id, val as ReadingStatus)}
             />
           </View>
+
+          {/* Progression si le livre est « En cours » */}
+          {readingStatus === 'en-cours' && readingEntry ? (
+            <Card style={{ marginBottom: 18, gap: 10 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Text variant="label" weight="semibold">
+                  Progression de lecture
+                </Text>
+                <Text variant="label" weight="semibold" color={colors.lavender}>
+                  {Math.round(readingEntry.progress * 100)} %
+                </Text>
+              </View>
+              <ProgressBar value={readingEntry.progress} height={6} />
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
+                {[0.25, 0.5, 0.75, 1].map((pct) => (
+                  <Pressable
+                    key={pct}
+                    onPress={() =>
+                      pct === 1 ? setBookStatus(book.id, 'lu') : setBookProgress(book.id, pct)
+                    }
+                    style={{
+                      flex: 1,
+                      paddingVertical: 6,
+                      borderRadius: 10,
+                      alignItems: 'center',
+                      backgroundColor:
+                        Math.abs(readingEntry.progress - pct) < 0.05
+                          ? 'rgba(201,184,255,0.22)'
+                          : colors.surfaceRaised,
+                    }}
+                  >
+                    <Text variant="caption" weight="semibold" color={pct === 1 ? colors.lavender : colors.ink2}>
+                      {pct === 1 ? 'Terminé' : `${Math.round(pct * 100)} %`}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
+            </Card>
+          ) : null}
 
           {/* Preuve sociale : abonnés qui l'ont lu */}
           <View style={styles.socialProofRow}>
@@ -208,7 +258,7 @@ export function BookDetailScreen() {
             iconSize={22}
             color={bookmarked ? colors.lavender : colors.ink}
             accessibilityLabel="Enregistrer le livre"
-            onPress={() => setBookmarked((prev) => !prev)}
+            onPress={() => toggleBookBookmark(book.id)}
             style={styles.bookmarkBtn}
           />
         </View>

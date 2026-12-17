@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, View } from 'react-native';
+import { Modal, Platform, Pressable, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useNavigation } from '@react-navigation/native';
 import * as ImagePicker from 'expo-image-picker';
-import { Camera, ChevronLeft, ChevronRight, Flame, Image as ImageIcon, Moon, Sun, Trash2, X } from 'lucide-react-native';
+import { Camera, ChevronLeft, ChevronRight, Flame, Image as ImageIcon, Moon, PenLine, Quote, Sun, Trash2, X } from 'lucide-react-native';
 import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -17,10 +18,21 @@ import { ProgressBar } from '@/components/progress-bar';
 import { ScreenHeader, useHeaderScroll } from '@/components/screen-header';
 import { Text } from '@/components/text';
 import { TextField } from '@/components/text-field';
-import { books, people, profile } from '@/data/mock';
-import { useProfile } from '@/data/profile-store';
+import { books, ME, people, profile } from '@/data/mock';
+import { usePassages } from '@/data/passages-store';
+import { useProfile, type ProfileInterest } from '@/data/profile-store';
+import { useReviews } from '@/data/reviews-store';
 import { useAppTheme } from '@/data/theme-store';
-import { colors, gradients, layout, radius } from '@/theme';
+import { colors, fonts, gradients, layout, radius, type Category } from '@/theme';
+
+const ALL_INTEREST_OPTIONS: ProfileInterest[] = [
+  { label: 'Développement personnel', category: 'perso' },
+  { label: 'Psychologie', category: 'psycho' },
+  { label: 'Science-fiction', category: 'sf' },
+  { label: 'Classiques', category: 'classiques' },
+  { label: 'Philosophie', category: 'philo' },
+  { label: 'Littérature maghrébine', category: 'maghreb' },
+];
 
 const PRESET_AVATARS = [
   'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?w=240&q=80',
@@ -29,7 +41,7 @@ const PRESET_AVATARS = [
   'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=240&q=80',
 ];
 
-type Shelf = 'reading' | 'toRead' | 'read';
+type Shelf = 'reading' | 'toRead' | 'read' | 'quotes' | 'reviews';
 
 const COVER = 98;
 const COVER_HEIGHT = Math.round(COVER / 0.7);
@@ -45,12 +57,36 @@ export function ProfileScreen() {
 
   const me = people[profile.personId];
   const { mode, palette, toggleMode } = useAppTheme();
-  const { displayName, handle, bio, initials, avatarUri, updateProfile } = useProfile();
+  const {
+    displayName,
+    handle,
+    bio,
+    initials,
+    avatarUri,
+    interests,
+    goalTarget,
+    goalDone,
+    shelves,
+    updateProfile,
+    setInterests,
+    setGoalTarget,
+  } = useProfile();
+  const { groups, savedIds } = usePassages();
+  const { reviews } = useReviews();
   const [editOpen, setEditOpen] = useState(false);
   const [photoOpen, setPhotoOpen] = useState(false);
+  const [goalOpen, setGoalOpen] = useState(false);
+  const [interestsOpen, setInterestsOpen] = useState(false);
   const [draftName, setDraftName] = useState(displayName);
   const [draftHandle, setDraftHandle] = useState(handle);
   const [draftBio, setDraftBio] = useState(bio);
+  const [draftGoal, setDraftGoal] = useState(String(goalTarget));
+  const [draftInterests, setDraftInterests] = useState<ProfileInterest[]>(interests);
+
+  const savedPassages = groups
+    .flatMap((g) => g.passages)
+    .filter((p) => savedIds.includes(p.id));
+  const myReviews = reviews.filter((r) => r.authorId === ME);
 
   const openEdit = () => {
     setDraftName(displayName);
@@ -76,15 +112,20 @@ export function ProfileScreen() {
       setPhotoOpen(false);
     }
   };
-  const { stats, goal, shelves } = profile;
-  const left = goal.target - goal.done;
+  const { stats, goal } = profile;
+  const totalReadStat = Math.max(shelves.read.length, stats.read + (shelves.read.length - profile.shelves.read.length));
+  const left = Math.max(0, goalTarget - goalDone);
   const openBook = (bookId: string) => navigation.navigate('Livre', { bookId });
 
   const shelfBooks =
     shelf === 'reading'
       ? shelves.reading
-      : (shelf === 'toRead' ? shelves.toRead : shelves.read).map((bookId) => ({ bookId, progress: undefined }));
-  const hiddenRead = shelf === 'read' ? stats.read - shelves.read.length : 0;
+      : shelf === 'toRead'
+        ? shelves.toRead.map((bookId) => ({ bookId, progress: undefined }))
+        : shelf === 'read'
+          ? shelves.read.map((bookId) => ({ bookId, progress: undefined }))
+          : [];
+  const hiddenRead = shelf === 'read' ? Math.max(0, totalReadStat - shelves.read.length) : 0;
 
   return (
     <Screen halo={['topStrong', 'rightPink']}>
@@ -164,21 +205,44 @@ export function ProfileScreen() {
           </Text>
 
           <View style={{ flexDirection: 'row', gap: 10, marginTop: 18 }}>
-            <Stat value={stats.read} label="livres lus" />
-            <Stat value={stats.reviews} label="avis" />
+            <Stat value={totalReadStat} label="livres lus" />
+            <Stat value={stats.reviews + myReviews.length} label="avis" />
             <Stat value={stats.followers} label="abonnés" />
           </View>
 
-          <Text variant="overline" color={colors.ink3} style={{ marginTop: 14 }}>
-            Mes intérêts
-          </Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 14 }}>
+            <Text variant="overline" color={colors.ink3}>
+              Mes intérêts
+            </Text>
+            <Pressable
+              onPress={() => {
+                setDraftInterests(interests);
+                setInterestsOpen(true);
+              }}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="Modifier mes intérêts"
+            >
+              <Text variant="caption" weight="semibold" color={colors.lavender}>
+                Modifier
+              </Text>
+            </Pressable>
+          </View>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
-            {profile.interests.map((i) => (
+            {interests.map((i) => (
               <InterestChip key={i.label} label={i.label} category={i.category} />
             ))}
           </View>
 
-          <Card variant="feature" style={{ marginTop: 14, paddingTop: 10, paddingBottom: 12 }}>
+          <Card
+            variant="feature"
+            onPress={() => {
+              setDraftGoal(String(goalTarget));
+              setGoalOpen(true);
+            }}
+            accessibilityLabel="Modifier mon objectif de lecture"
+            style={{ marginTop: 14, paddingTop: 10, paddingBottom: 12 }}
+          >
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
               <Text variant="bodySm" weight="semibold" style={{ flex: 1 }} numberOfLines={1}>
                 Objectif de lecture {goal.year}
@@ -189,14 +253,14 @@ export function ProfileScreen() {
               </Text>
             </View>
             <ProgressBar
-              value={goal.done / goal.target}
+              value={Math.min(1, goalDone / Math.max(1, goalTarget))}
               height={6}
               fill={gradients.goal}
               style={{ marginTop: 12 }}
-              accessibilityLabel={`${goal.done} livres lus sur ${goal.target}`}
+              accessibilityLabel={`${goalDone} livres lus sur ${goalTarget}`}
             />
             <Text variant="caption" color={colors.ink2} style={{ marginTop: 6 }}>
-              {goal.done} livres sur {goal.target} · {left > 0 ? `plus que ${left} pour y arriver` : 'objectif atteint !'}
+              {goalDone} livres sur {goalTarget} · {left > 0 ? `plus que ${left} pour y arriver` : 'objectif atteint !'}
             </Text>
           </Card>
 
@@ -205,7 +269,9 @@ export function ProfileScreen() {
               tabs={[
                 { value: 'reading', label: `En cours · ${shelves.reading.length}` },
                 { value: 'toRead', label: `À lire · ${shelves.toRead.length}` },
-                { value: 'read', label: `Lus · ${stats.read}` },
+                { value: 'read', label: `Lus · ${totalReadStat}` },
+                { value: 'quotes', label: `Citations · ${savedPassages.length}` },
+                { value: 'reviews', label: `Mes avis · ${myReviews.length}` },
               ]}
               value={shelf}
               onChange={(next) => {
@@ -215,7 +281,67 @@ export function ProfileScreen() {
             />
           </View>
 
-          {!expandedShelf ? (
+          {shelf === 'quotes' ? (
+            <View style={{ marginTop: 14, gap: 10 }}>
+              {savedPassages.length > 0 ? (
+                savedPassages.map((p) => {
+                  const b = books[p.bookId] ?? books.fondation;
+                  return (
+                    <Card key={p.id} onPress={() => openBook(b.id)} style={{ gap: 8 }}>
+                      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                        <Quote size={14} color={palette.lavender} />
+                        <Text variant="caption" weight="semibold" color={colors.lavender}>
+                          {b.title} · {b.author}
+                        </Text>
+                      </View>
+                      <Text variant="body" style={{ fontFamily: fonts.serif, fontSize: 17, lineHeight: 24 }}>
+                        « {p.quote} »
+                      </Text>
+                    </Card>
+                  );
+                })
+              ) : (
+                <Text variant="bodySm" color={colors.ink3} style={{ paddingVertical: 18 }}>
+                  Enregistre des citations dans Passages sur l'accueil pour les retrouver ici.
+                </Text>
+              )}
+            </View>
+          ) : shelf === 'reviews' ? (
+            <View style={{ marginTop: 14, gap: 10 }}>
+              {myReviews.length > 0 ? (
+                myReviews.map((r) => {
+                  const b = books[r.bookId] ?? books['pain-nu'];
+                  return (
+                    <Card
+                      key={r.id}
+                      onPress={() => navigation.navigate('Avis', { bookId: b.id, reviewId: r.id })}
+                      style={{ gap: 8 }}
+                    >
+                      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                        <Text variant="bodyStrong">{b.title}</Text>
+                        <Text variant="caption" weight="semibold" color={colors.note}>
+                          {r.ratingLabel}
+                        </Text>
+                      </View>
+                      <Text variant="bodySm" color={colors.ink2} numberOfLines={3}>
+                        {r.excerpt}
+                      </Text>
+                    </Card>
+                  );
+                })
+              ) : (
+                <Card
+                  onPress={() => navigation.navigate('NouvellePublication')}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}
+                >
+                  <PenLine size={18} color={palette.lavender} />
+                  <Text variant="bodySm" color={colors.ink2} style={{ flex: 1 }}>
+                    Tu n'as pas encore publié d'avis. Partage ta dernière lecture !
+                  </Text>
+                </Card>
+              )}
+            </View>
+          ) : !expandedShelf ? (
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -397,6 +523,82 @@ export function ProfileScreen() {
                   }}
                 />
               ) : null}
+            </Glass>
+          </Pressable>
+        </Pressable>
+      </Modal>
+      <Modal visible={goalOpen} transparent animationType="fade" onRequestClose={() => setGoalOpen(false)}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          style={{ flex: 1, justifyContent: 'center', paddingHorizontal: layout.screenMargin, backgroundColor: 'rgba(8,7,13,0.72)' }}
+        >
+          <Pressable style={{ position: 'absolute', inset: 0 }} onPress={() => setGoalOpen(false)} />
+          <Glass radius={26} strong style={{ padding: 20, gap: 14 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Text variant="headlineSm">Objectif {goal.year}</Text>
+              <GlassIconButton icon={X} size={36} iconSize={18} accessibilityLabel="Fermer" onPress={() => setGoalOpen(false)} />
+            </View>
+            <Text variant="bodySm" color={colors.ink2}>
+              Combien de livres souhaites-tu lire cette année ?
+            </Text>
+            <TextField
+              placeholder="ex. 24"
+              keyboardType="number-pad"
+              value={draftGoal}
+              onChangeText={setDraftGoal}
+            />
+            <Button
+              title="Enregistrer l'objectif"
+              onPress={() => {
+                const parsed = parseInt(draftGoal, 10);
+                if (!Number.isNaN(parsed) && parsed > 0) setGoalTarget(parsed);
+                setGoalOpen(false);
+              }}
+            />
+          </Glass>
+        </KeyboardAvoidingView>
+      </Modal>
+
+      <Modal visible={interestsOpen} transparent animationType="fade" onRequestClose={() => setInterestsOpen(false)}>
+        <Pressable
+          style={{ flex: 1, justifyContent: 'center', paddingHorizontal: layout.screenMargin, backgroundColor: 'rgba(8,7,13,0.72)' }}
+          onPress={() => setInterestsOpen(false)}
+        >
+          <Pressable onPress={() => {}}>
+            <Glass radius={26} strong style={{ padding: 20, gap: 16 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Text variant="headlineSm">Mes intérêts</Text>
+                <GlassIconButton icon={X} size={36} iconSize={18} accessibilityLabel="Fermer" onPress={() => setInterestsOpen(false)} />
+              </View>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+                {ALL_INTEREST_OPTIONS.map((opt) => {
+                  const selected = draftInterests.some((d) => d.category === opt.category);
+                  return (
+                    <InterestChip
+                      key={opt.category}
+                      label={opt.label}
+                      category={opt.category}
+                      selected={selected}
+                      size="md"
+                      onPress={() =>
+                        setDraftInterests((prev) =>
+                          prev.some((d) => d.category === opt.category)
+                            ? prev.filter((d) => d.category !== opt.category)
+                            : [...prev, opt],
+                        )
+                      }
+                    />
+                  );
+                })}
+              </View>
+              <Button
+                title="Enregistrer"
+                disabled={draftInterests.length === 0}
+                onPress={() => {
+                  setInterests(draftInterests);
+                  setInterestsOpen(false);
+                }}
+              />
             </Glass>
           </Pressable>
         </Pressable>
