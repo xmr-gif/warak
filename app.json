@@ -11,7 +11,11 @@
       "**/*"
     ],
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.rmx01.warak",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -35,8 +39,19 @@
       ],
       "expo-status-bar",
       "expo-font",
-      "expo-image"
+      "expo-image",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Warak accède à ta galerie pour te permettre de choisir une photo de profil."
+        }
+      ]
     ],
-    "backgroundColor": "#08070D"
+    "backgroundColor": "#08070D",
+    "extra": {
+      "eas": {
+        "projectId": "e90b6354-af46-49f3-9c1f-6715a7d999ee"
+      }
+    }
   }
 }

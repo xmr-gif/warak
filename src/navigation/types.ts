@@ -22,6 +22,7 @@ export type RootStackParamList = {
   ClubDetail: { clubId: string };
   ClubChat: { clubId: string };
   Profil: undefined;
+  Lecteur: { personId: string };
   NouvellePublication: { bookId?: string } | undefined;
   Livre: { bookId?: string };
   Avis: { bookId?: string; reviewId?: string } | undefined;

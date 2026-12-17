@@ -16,6 +16,7 @@ import { MessagesScreen } from '@/screens/messages/messages-screen';
 import { NewPostModal } from '@/screens/new-post/new-post-modal';
 import { NotificationsScreen } from '@/screens/notifications/notifications-screen';
 import { ProfileScreen } from '@/screens/profile/profile-screen';
+import { ReaderProfileScreen } from '@/screens/reader-profile/reader-profile-screen';
 import { ReviewScreen } from '@/screens/review/review-screen';
 import { ScreenLayout } from '@/layout';
 import { colors } from '@/theme';
@@ -76,6 +77,7 @@ export function RootNavigator() {
       <Stack.Screen name="ClubDetail" component={ClubDetailScreen} />
       <Stack.Screen name="ClubChat" component={ClubChatScreen} />
       <Stack.Screen name="Profil" component={ProfileScreen} />
+      <Stack.Screen name="Lecteur" component={ReaderProfileScreen} />
       <Stack.Screen
         name="NouvellePublication"
         component={NewPostModal}
@@ -123,6 +125,7 @@ export const linking: LinkingOptions<RootStackParamList> = {
       ClubDetail: 'clubs/:clubId',
       ClubChat: 'clubs/:clubId/discussion',
       Profil: 'profil',
+      Lecteur: 'lecteurs/:personId',
       NouvellePublication: 'publier',
       Livre: 'livres/:bookId',
       Avis: 'avis',

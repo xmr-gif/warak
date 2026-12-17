@@ -27,7 +27,9 @@ import { PassagesStrip } from '@/components/passages-strip';
 import { ScreenHeader, useHeaderScroll } from '@/components/screen-header';
 import { SectionHeader } from '@/components/section-header';
 import { Text } from '@/components/text';
-import { books, people } from '@/data/mock';
+import { books, ME, people } from '@/data/mock';
+import { useProfile } from '@/data/profile-store';
+import { useReviews } from '@/data/reviews-store';
 import { useTabBarSpace } from '@/navigation/tab-bar';
 import type { RootStackParamList } from '@/navigation/types';
 import { colors, layout, type Category } from '@/theme';
@@ -46,105 +48,19 @@ const followingBooks = [
   { book: books.solaris, rating: '4,4' },
 ];
 
-type FeedPost = {
-  id: string;
-  authorId: keyof typeof people;
-  role: string;
-  time: string;
-  bookId: keyof typeof books;
-  rating: string;
-  excerpt: string;
-  likes: number;
-  comments: number;
-  feed: 'pour-toi' | 'abonnements' | 'both';
-};
-
-const FEED_POSTS: FeedPost[] = [
-  {
-    id: 'post-1',
-    authorId: 'yassine',
-    role: 'Lecteur de SF',
-    time: 'il y a 2 h',
-    bookId: 'chanson-douce',
-    rating: '4/5',
-    excerpt:
-      'Un thriller domestique glaçant. Slimani installe le malaise dès la première phrase et ne lâche plus le lecteur jusqu’à la dernière page.',
-    likes: 128,
-    comments: 24,
-    feed: 'both',
-  },
-  {
-    id: 'post-2',
-    authorId: 'imane',
-    role: 'Club Plumes du Maghreb',
-    time: 'il y a 3 h',
-    bookId: 'pain-nu',
-    rating: '5/5',
-    excerpt:
-      'Une écriture brute, sincère et sans détour. Choukri raconte Tanger et la survie avec une humanité qui reste longtemps après avoir fermé le livre.',
-    likes: 94,
-    comments: 18,
-    feed: 'both',
-  },
-  {
-    id: 'post-3',
-    authorId: 'karim',
-    role: 'Les Nuits de la SF',
-    time: 'il y a 5 h',
-    bookId: 'fondation',
-    rating: '4,5/5',
-    excerpt:
-      'Asimov transforme la politique galactique en partie d’échecs passionnante. Chaque nouvelle crise de la psychohistoire donne envie d’enchaîner le chapitre suivant.',
-    likes: 76,
-    comments: 15,
-    feed: 'pour-toi',
-  },
-  {
-    id: 'post-4',
-    authorId: 'nora',
-    role: 'Philo du dimanche',
-    time: 'il y a 6 h',
-    bookId: 'monde-sophie',
-    rating: '4,5/5',
-    excerpt:
-      'La meilleure porte d’entrée vers l’histoire de la philosophie. On apprend sans jamais sentir le poids d’un manuel, porté par le mystère des lettres.',
-    likes: 63,
-    comments: 11,
-    feed: 'both',
-  },
-  {
-    id: 'post-5',
-    authorId: 'omar',
-    role: 'Classiques à voix haute',
-    time: 'hier',
-    bookId: 'etranger',
-    rating: '5/5',
-    excerpt:
-      'Relu dix ans plus tard : les phrases courtes de Camus frappent encore plus fort. L’absurde n’a jamais été aussi lumineux et dérangeant à la fois.',
-    likes: 112,
-    comments: 29,
-    feed: 'pour-toi',
-  },
-  {
-    id: 'post-6',
-    authorId: 'lina',
-    role: 'Psycho et lecture',
-    time: 'hier',
-    bookId: 'systeme-1-2',
-    rating: '4/5',
-    excerpt:
-      'Impossible de prendre une décision de la même façon après avoir lu Kahneman. Les chapitres sur les biais cognitifs méritent d’être annotés page par page.',
-    likes: 85,
-    comments: 19,
-    feed: 'abonnements',
-  },
-];
-
 export function HomeScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const insets = useSafeAreaInsets();
   const tabBarSpace = useTabBarSpace();
   const { scrollY, scrollHandler, headerSpace } = useHeaderScroll(false);
+  const { initials: myInitials, avatarUri: myAvatarUri, displayName: myDisplayName, interests } = useProfile();
+  const {
+    reviews,
+    likedIds: likedPostIds,
+    bookmarkedIds: bookmarkedPostIds,
+    toggleLike: togglePostLike,
+    toggleBookmark: togglePostBookmark,
+  } = useReviews();
 
   const [activeTab, setActiveTab] = useState<'pour-toi' | 'abonnements'>('pour-toi');
   const [feedMenuOpen, setFeedMenuOpen] = useState(false);
@@ -152,24 +68,27 @@ export function HomeScreen() {
   const [hiddenPostIds, setHiddenPostIds] = useState<string[]>([]);
   const [mutedCategories, setMutedCategories] = useState<Category[]>([]);
   const [lastMutedCategory, setLastMutedCategory] = useState<Category | null>(null);
-  const [likedPostIds, setLikedPostIds] = useState<string[]>([]);
-  const [bookmarkedPostIds, setBookmarkedPostIds] = useState<string[]>([]);
   const [activePassageGroup, setActivePassageGroup] = useState<number | null>(null);
   const [addPassageOpen, setAddPassageOpen] = useState(false);
 
-  const visibleBooks = activeTab === 'pour-toi' ? forYouBooks : followingBooks;
-  const visiblePosts = FEED_POSTS.filter(
+  const interestCategories = interests.map((i) => i.category);
+  const personalizedForYou = Object.values(books)
+    .filter((b) => interestCategories.includes(b.category))
+    .slice(0, 6)
+    .map((book, idx) => ({ book, rating: ['4,5', '4,4', '4,3', '4,2', '4,6', '4,1'][idx % 6] }));
+  const visibleBooks =
+    activeTab === 'pour-toi'
+      ? personalizedForYou.length > 0
+        ? personalizedForYou
+        : forYouBooks
+      : followingBooks;
+  const visiblePosts = reviews.filter(
     (p) =>
       !hiddenPostIds.includes(p.id) &&
       !mutedCategories.includes(books[p.bookId].category) &&
       (p.feed === 'both' || p.feed === activeTab),
   );
-  const menuPost = FEED_POSTS.find((p) => p.id === menuPostId);
-
-  const togglePostLike = (id: string) =>
-    setLikedPostIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
-  const togglePostBookmark = (id: string) =>
-    setBookmarkedPostIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  const menuPost = reviews.find((p) => p.id === menuPostId);
 
   return (
     <Screen halo="top">
@@ -324,6 +243,8 @@ export function HomeScreen() {
         {/* Fil d'actualité : avis de la communauté */}
         {visiblePosts.map((post) => {
           const author = people[post.authorId];
+          const isMe = post.authorId === ME;
+          const displayAuthor = isMe ? (post.authorName ?? myDisplayName) : author.name;
           const postBook = books[post.bookId];
           const isLiked = likedPostIds.includes(post.id);
           const isSaved = bookmarkedPostIds.includes(post.id);
@@ -331,20 +252,34 @@ export function HomeScreen() {
           return (
             <View key={post.id} style={styles.section}>
               <Card
-                onPress={() => navigation.navigate('Avis', { bookId: postBook.id })}
-                accessibilityLabel={`Voir l'avis de ${author.name}`}
+                onPress={() => navigation.navigate('Avis', { bookId: postBook.id, reviewId: post.id })}
+                accessibilityLabel={`Voir l'avis de ${displayAuthor}`}
                 style={styles.postCard}>
                 {/* Header du post */}
                 <View style={styles.postHeader}>
-                  <View style={styles.postAuthor}>
-                    <Avatar initials={author.initials} tone={author.tone} size={40} />
+                  <Pressable
+                    style={styles.postAuthor}
+                    onPress={() =>
+                      isMe
+                        ? navigation.navigate('Profil')
+                        : navigation.navigate('Lecteur', { personId: post.authorId })
+                    }
+                    accessibilityRole="button"
+                    accessibilityLabel={`Voir le profil de ${displayAuthor}`}
+                  >
+                    <Avatar
+                      initials={isMe ? myInitials : author.initials}
+                      imageUri={isMe ? myAvatarUri : undefined}
+                      tone={author.tone}
+                      size={40}
+                    />
                     <View>
-                      <Text variant="bodyStrong">{author.name}</Text>
+                      <Text variant="bodyStrong">{displayAuthor}</Text>
                       <Text variant="caption" color={colors.ink3}>
                         {post.role} · {post.time}
                       </Text>
                     </View>
-                  </View>
+                  </Pressable>
                   <IconButton
                     icon={MoreHorizontal}
                     variant="plain"
@@ -367,7 +302,7 @@ export function HomeScreen() {
                     <View style={styles.miniRating}>
                       <Star size={12} color={colors.note} fill={colors.note} />
                       <Text variant="caption" weight="semibold" color={colors.note}>
-                        {post.rating}
+                        {post.ratingLabel}
                       </Text>
                     </View>
                   </View>
@@ -398,7 +333,7 @@ export function HomeScreen() {
                     <View style={styles.actionBtn}>
                       <MessageCircle size={18} color={colors.ink3} />
                       <Text variant="caption" weight="medium" color={colors.ink2}>
-                        {post.comments}
+                        {post.comments.length}
                       </Text>
                     </View>
                   </View>

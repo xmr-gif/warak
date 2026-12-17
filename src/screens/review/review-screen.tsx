@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import {
   Alert,
-  KeyboardAvoidingView,
   Modal,
   Platform,
   Pressable,
@@ -11,6 +10,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import Animated from 'react-native-reanimated';
@@ -38,70 +38,51 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { Text as UIText } from '@/components/ui/text';
-import { books, people } from '@/data/mock';
+import { books, ME, people } from '@/data/mock';
+import { useProfile } from '@/data/profile-store';
+import { useReviews } from '@/data/reviews-store';
+import { useAppTheme } from '@/data/theme-store';
 import type { RootStackParamList } from '@/navigation/types';
-import { colors, sans, layout, radius, type Category } from '@/theme';
-
-type CommentItem = {
-  id: string;
-  author: string;
-  time: string;
-  initials: string;
-  tone: Category;
-  text: string;
-};
+import { colors, sans, layout, radius } from '@/theme';
 
 export function ReviewScreen() {
   const navigation = useNavigation();
   const route = useRoute<NativeStackScreenProps<RootStackParamList, 'Avis'>['route']>();
   const insets = useSafeAreaInsets();
+  const { palette } = useAppTheme();
+  const { displayName, initials: myInitials, avatarUri: myAvatarUri, isFollowing: checkFollowing, toggleFollow } = useProfile();
+  const { reviews, likedIds, bookmarkedIds, toggleLike, toggleBookmark, addComment } = useReviews();
   const { scrollY, scrollHandler, headerSpace } = useHeaderScroll();
 
-  const [isFollowing, setIsFollowing] = useState(false);
-  const [liked, setLiked] = useState(false);
-  const [bookmarked, setBookmarked] = useState(false);
   const [optionsOpen, setOptionsOpen] = useState(false);
   const [commentText, setCommentText] = useState('');
-  const [commentsList, setCommentsList] = useState<CommentItem[]>([
-    {
-      id: '1',
-      author: 'Imane K.',
-      time: '12 min',
-      initials: 'IK',
-      tone: 'psycho',
-      text: "Exactement ça ! Cette première page m'a glacée, je n'ai pas pu m'arrêter.",
-    },
-    {
-      id: '2',
-      author: 'Karim O.',
-      time: '35 min',
-      initials: 'KO',
-      tone: 'sf',
-      text: "Tu l'as lu en combien de temps ? Je suis à la moitié et je n'ose plus le lâcher.",
-    },
-  ]);
 
-  const author = people.yassine;
-  const book = books[route.params?.bookId ?? 'chanson-douce'] ?? books['chanson-douce'];
+  const review =
+    reviews.find((r) => r.id === route.params?.reviewId) ??
+    reviews.find((r) => r.bookId === route.params?.bookId) ??
+    reviews[0];
+  const author = people[review.authorId];
+  const isMe = review.authorId === ME;
+  const isFollowing = checkFollowing(review.authorId);
+  const authorDisplay = isMe ? (review.authorName ?? displayName) : author.name;
+  const book = books[route.params?.bookId ?? review.bookId] ?? books[review.bookId];
+  const liked = likedIds.includes(review.id);
+  const bookmarked = bookmarkedIds.includes(review.id);
+  const commentsList = review.comments;
 
   const handleShare = () =>
     Share.share({
-      message: `Avis de ${author.name} sur « ${book.title} » sur Warak`,
+      message: `Avis de ${authorDisplay} sur « ${book.title} » sur Warak`,
     });
 
   const handleSendComment = () => {
     if (!commentText.trim()) return;
-    setCommentsList((prev) => [
-      ...prev,
-      {
-        id: Date.now().toString(),
-        author: 'Salma I.',
-        time: "À l'instant",
-        initials: 'SI',
-        tone: 'maghreb',
-        text: commentText.trim(),
-      },
-    ]);
+    addComment(review.id, {
+      author: displayName,
+      initials: myInitials,
+      tone: 'maghreb',
+      text: commentText.trim(),
+    });
     setCommentText('');
   };
 
@@ -148,27 +129,47 @@ export function ReviewScreen() {
 
             {/* Auteur du post */}
             <View style={styles.authorRow}>
-              <View style={styles.authorMeta}>
-                <Avatar initials={author.initials} tone={author.tone} size={46} />
+              <Pressable
+                style={styles.authorMeta}
+                onPress={() =>
+                  isMe
+                    ? navigation.navigate('Profil')
+                    : navigation.navigate('Lecteur', { personId: review.authorId })
+                }
+                accessibilityRole="button"
+                accessibilityLabel={`Voir le profil de ${authorDisplay}`}
+              >
+                <Avatar
+                  initials={isMe ? myInitials : author.initials}
+                  imageUri={isMe ? myAvatarUri : undefined}
+                  tone={author.tone}
+                  size={46}
+                />
                 <View>
-                  <Text variant="bodyStrong">{author.name}</Text>
+                  <Text variant="bodyStrong">{authorDisplay}</Text>
                   <Text variant="caption" color={colors.ink3}>
-                    Lecteur de SF · il y a 2 h
+                    {review.role} · {review.time}
                   </Text>
                 </View>
-              </View>
-              <Button
-                size="sm"
-                variant={isFollowing ? 'outline' : 'secondary'}
-                onPress={() => setIsFollowing((prev) => !prev)}
-                accessibilityLabel="Suivre l'auteur"
-              >
-                <UIText>{isFollowing ? 'Abonné' : 'Suivre'}</UIText>
-              </Button>
+              </Pressable>
+              {!isMe ? (
+                <Button
+                  size="sm"
+                  variant={isFollowing ? 'outline' : 'secondary'}
+                  onPress={() => toggleFollow(review.authorId)}
+                  accessibilityLabel="Suivre l'auteur"
+                >
+                  <UIText>{isFollowing ? 'Abonné' : 'Suivre'}</UIText>
+                </Button>
+              ) : null}
             </View>
 
             {/* Fiche miniature du livre */}
-            <Card style={styles.bookCard}>
+            <Card
+              style={styles.bookCard}
+              onPress={() => navigation.navigate('Livre', { bookId: book.id })}
+              accessibilityLabel={`Ouvrir la fiche de ${book.title}`}
+            >
               <BookCover book={book} width={44} height={64} showText={false} />
               <View style={styles.bookInfo}>
                 <Text variant="bodyStrong" numberOfLines={1}>
@@ -178,12 +179,16 @@ export function ReviewScreen() {
                   {book.author}
                 </Text>
                 <View style={styles.ratingRow}>
-                  {[1, 2, 3, 4].map((s) => (
-                    <Star key={s} size={13} color={colors.note} fill={colors.note} />
+                  {[1, 2, 3, 4, 5].map((s) => (
+                    <Star
+                      key={s}
+                      size={13}
+                      color={s <= review.rating ? colors.note : colors.ink3}
+                      fill={s <= review.rating ? colors.note : 'none'}
+                    />
                   ))}
-                  <Star size={13} color={colors.ink3} />
                   <Text variant="caption" weight="semibold" color={colors.note} style={{ marginLeft: 4 }}>
-                    4/5
+                    {review.ratingLabel}
                   </Text>
                 </View>
               </View>
@@ -192,21 +197,20 @@ export function ReviewScreen() {
             {/* Titre et corps de l'avis */}
             <View style={styles.reviewContent}>
               <Text variant="title" style={styles.reviewHeadline}>
-                {"Le malaise s'installe dès la première phrase"}
+                {review.headline}
               </Text>
               <Text variant="body" color={colors.ink} style={styles.reviewBody}>
-                {"Un thriller domestique glaçant. Pas de suspense à l'ancienne : on connaît la fin, et c'est justement ce qui rend la lecture si dérangeante. Slimani ne lâche plus le lecteur. À lire d'une traite."}
+                {review.excerpt}
               </Text>
             </View>
 
             {/* Catégories de l'avis */}
             <View style={styles.tagsRow}>
-              <Badge variant="secondary">
-                <UIText className="text-[#2DD4BF]">Psychologie</UIText>
-              </Badge>
-              <Badge variant="secondary">
-                <UIText className="text-[#34D399]">Roman contemporain</UIText>
-              </Badge>
+              {review.themes.map((tag) => (
+                <Badge key={tag} variant="secondary">
+                  <UIText className="text-[#2DD4BF]">{tag}</UIText>
+                </Badge>
+              ))}
             </View>
 
             <Separator />
@@ -215,17 +219,17 @@ export function ReviewScreen() {
             <View style={styles.socialBar}>
               <View style={styles.socialLeft}>
                 <Pressable
-                  onPress={() => setLiked((prev) => !prev)}
+                  onPress={() => toggleLike(review.id)}
                   style={styles.socialAction}
                   accessibilityRole="button"
                 >
                   <Heart
                     size={20}
-                    color={liked ? colors.like : colors.ink}
+                    color={liked ? colors.like : palette.ink}
                     fill={liked ? colors.like : 'none'}
                   />
                   <Text variant="bodySm" weight="medium" color={liked ? colors.like : colors.ink}>
-                    {liked ? '129' : '128'}
+                    {review.likes + (liked ? 1 : 0)}
                   </Text>
                 </Pressable>
 
@@ -246,7 +250,7 @@ export function ReviewScreen() {
               </View>
 
               <Pressable
-                onPress={() => setBookmarked((prev) => !prev)}
+                onPress={() => toggleBookmark(review.id)}
                 accessibilityRole="button"
                 accessibilityLabel="Enregistrer"
               >
@@ -293,17 +297,26 @@ export function ReviewScreen() {
           <View
             style={[
               styles.bottomCommentBar,
-              { paddingBottom: Math.max(insets.bottom, 12) },
+              {
+                paddingBottom: Math.max(insets.bottom, 12),
+                backgroundColor: palette.bg,
+                borderTopColor: palette.line,
+              },
             ]}
           >
-            <View style={styles.commentInputWrap}>
+            <View
+              style={[
+                styles.commentInputWrap,
+                { backgroundColor: palette.surface, borderColor: palette.line },
+              ]}
+            >
               <TextInput
                 value={commentText}
                 onChangeText={setCommentText}
                 placeholder="Ajouter un commentaire..."
-                placeholderTextColor={colors.ink3}
-                style={styles.commentInput}
-                keyboardAppearance="dark"
+                placeholderTextColor={palette.ink3}
+                style={[styles.commentInput, { color: palette.ink }]}
+                keyboardAppearance={palette.isDark ? 'dark' : 'light'}
               />
             </View>
             <Pressable
@@ -339,7 +352,7 @@ export function ReviewScreen() {
             </Pressable>
             <Pressable
               onPress={() => {
-                setBookmarked((prev) => !prev);
+                toggleBookmark(review.id);
                 setOptionsOpen(false);
               }}
               style={{ paddingHorizontal: 20, paddingVertical: 15, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.line }}
