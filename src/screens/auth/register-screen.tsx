@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { ChevronLeft, Eye, EyeOff, Lock, Mail, User } from 'lucide-react-native';
@@ -32,7 +33,8 @@ export function RegisterScreen() {
 
   return (
     <Screen halo="top">
-      <ScrollView
+      <KeyboardAwareScrollView
+        bottomOffset={24}
         contentContainerStyle={[
           styles.container,
           { paddingTop: Math.max(insets.top, 16), paddingBottom: Math.max(insets.bottom, 24) },
@@ -158,7 +160,7 @@ export function RegisterScreen() {
             <UIText>Se connecter</UIText>
           </Button>
         </View>
-      </ScrollView>
+      </KeyboardAwareScrollView>
     </Screen>
   );
 }

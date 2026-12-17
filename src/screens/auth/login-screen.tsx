@@ -1,10 +1,12 @@
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
-import { ChevronLeft, Eye, EyeOff, Lock, Mail } from 'lucide-react-native';
+import { ChevronLeft, Eye, EyeOff, Lock, Mail, X } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Glass, GlassIconButton } from '@/components/glass';
 import { GoogleButton } from '@/components/google-button';
 import { Screen } from '@/components/halo';
 import { IconButton } from '@/components/icon-button';
@@ -25,6 +27,9 @@ export function LoginScreen() {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [forgotOpen, setForgotOpen] = useState(false);
+  const [resetEmail, setResetEmail] = useState('');
+  const [resetSent, setResetSent] = useState(false);
 
   const handleLogin = () => {
     setLoading(true);
@@ -36,7 +41,8 @@ export function LoginScreen() {
 
   return (
     <Screen halo="top">
-      <ScrollView
+      <KeyboardAwareScrollView
+        bottomOffset={24}
         contentContainerStyle={[
           styles.container,
           { paddingTop: Math.max(insets.top, 16), paddingBottom: Math.max(insets.bottom, 24) },
@@ -108,6 +114,11 @@ export function LoginScreen() {
             size="sm"
             style={styles.forgotButton}
             accessibilityLabel="Mot de passe oublié"
+            onPress={() => {
+              setResetEmail(email);
+              setResetSent(false);
+              setForgotOpen(true);
+            }}
           >
             <UIText className="text-xs font-medium text-[#B9B5CE]">Mot de passe oublié ?</UIText>
           </Button>
@@ -148,7 +159,54 @@ export function LoginScreen() {
             <UIText>Créer un compte</UIText>
           </Button>
         </View>
-      </ScrollView>
+      </KeyboardAwareScrollView>
+
+      <Modal visible={forgotOpen} transparent animationType="fade" onRequestClose={() => setForgotOpen(false)}>
+        <KeyboardAvoidingView
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+          style={{ flex: 1, justifyContent: 'center', paddingHorizontal: layout.screenMargin, backgroundColor: 'rgba(8,7,13,0.72)' }}
+        >
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setForgotOpen(false)} />
+          <Glass radius={26} strong style={{ padding: 20, gap: 14 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Text variant="headlineSm">Mot de passe oublié</Text>
+              <GlassIconButton icon={X} size={36} iconSize={18} accessibilityLabel="Fermer" onPress={() => setForgotOpen(false)} />
+            </View>
+            {resetSent ? (
+              <>
+                <Text variant="bodySm" color={colors.ink2}>
+                  Un lien de réinitialisation a été envoyé à {resetEmail || 'ton adresse e-mail'}.
+                </Text>
+                <Button variant="default" size="default" onPress={() => setForgotOpen(false)}>
+                  <UIText>Retour à la connexion</UIText>
+                </Button>
+              </>
+            ) : (
+              <>
+                <Text variant="bodySm" color={colors.ink2}>
+                  Saisis ton adresse e-mail pour recevoir un lien de réinitialisation.
+                </Text>
+                <TextField
+                  icon={Mail}
+                  value={resetEmail}
+                  onChangeText={setResetEmail}
+                  placeholder="prenom@exemple.com"
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                />
+                <Button
+                  variant="default"
+                  size="default"
+                  disabled={!resetEmail.trim()}
+                  onPress={() => setResetSent(true)}
+                >
+                  <UIText>Envoyer le lien</UIText>
+                </Button>
+              </>
+            )}
+          </Glass>
+        </KeyboardAvoidingView>
+      </Modal>
     </Screen>
   );
 }

@@ -118,21 +118,51 @@ export function ScreenHeader({
         paddingBottom: HEADER_BOTTOM_PADDING,
       }}
     >
+      {/* Flou progressif continu du haut vers le bas (aucune ligne horizontale) */}
       <View
         pointerEvents="none"
         style={[
-          StyleSheet.absoluteFill,
-          styles.glassBackdrop,
+          styles.progressiveBackdrop,
           Platform.OS === 'web'
-            ? ({ backdropFilter: 'blur(14px)', WebkitBackdropFilter: 'blur(14px)' } as ViewStyle)
+            ? ({
+                backdropFilter: 'blur(16px)',
+                WebkitBackdropFilter: 'blur(16px)',
+                maskImage:
+                  'linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,0.78) 28%, rgba(0,0,0,0.32) 60%, rgba(0,0,0,0.06) 84%, rgba(0,0,0,0) 100%)',
+                WebkitMaskImage:
+                  'linear-gradient(to bottom, rgba(0,0,0,1) 0%, rgba(0,0,0,0.78) 28%, rgba(0,0,0,0.32) 60%, rgba(0,0,0,0.06) 84%, rgba(0,0,0,0) 100%)',
+              } as ViewStyle)
             : null,
         ]}
       >
-        <BlurView intensity={24} tint={palette.blurTint} style={StyleSheet.absoluteFill} />
+        {Platform.OS !== 'web' ? (
+          <>
+            <BlurView
+              intensity={14}
+              tint={palette.blurTint}
+              style={[styles.blurSlice, { top: 0, height: '40%' }]}
+            />
+            <BlurView
+              intensity={9}
+              tint={palette.blurTint}
+              style={[styles.blurSlice, { top: 0, height: '60%' }]}
+            />
+            <BlurView
+              intensity={5}
+              tint={palette.blurTint}
+              style={[styles.blurSlice, { top: 0, height: '78%' }]}
+            />
+            <BlurView
+              intensity={2}
+              tint={palette.blurTint}
+              style={[styles.blurSlice, { top: 0, height: '94%' }]}
+            />
+          </>
+        ) : null}
         <Animated.View style={[StyleSheet.absoluteFill, tintStyle]}>
           <LinearGradient
             colors={palette.headerFade}
-            locations={[0, 0.72, 1]}
+            locations={[0, 0.48, 1]}
             style={StyleSheet.absoluteFill}
           />
         </Animated.View>
@@ -159,7 +189,16 @@ export function ScreenHeader({
 }
 
 const styles = StyleSheet.create({
-  glassBackdrop: {
-    overflow: 'hidden',
+  progressiveBackdrop: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: -36,
+  },
+  blurSlice: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
   },
 });

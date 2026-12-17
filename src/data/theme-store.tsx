@@ -39,7 +39,7 @@ const DARK_PALETTE: AppPalette = {
   glassTint: 'rgba(255,255,255,0.07)',
   glassStrongTint: 'rgba(30,26,46,0.52)',
   blurTint: 'dark',
-  headerFade: ['rgba(8,7,13,0.42)', 'rgba(8,7,13,0.16)', 'rgba(8,7,13,0)'],
+  headerFade: ['rgba(8,7,13,0.68)', 'rgba(8,7,13,0.22)', 'rgba(8,7,13,0)'],
   tabActivePill: 'rgba(255,255,255,0.1)',
   isDark: true,
 };
@@ -59,7 +59,7 @@ const LIGHT_PALETTE: AppPalette = {
   glassTint: 'rgba(255,255,255,0.68)',
   glassStrongTint: 'rgba(255,255,255,0.82)',
   blurTint: 'light',
-  headerFade: ['rgba(248,247,252,0.85)', 'rgba(248,247,252,0.4)', 'rgba(248,247,252,0)'],
+  headerFade: ['rgba(248,247,252,0.88)', 'rgba(248,247,252,0.32)', 'rgba(248,247,252,0)'],
   tabActivePill: 'rgba(109,74,255,0.12)',
   isDark: false,
 };

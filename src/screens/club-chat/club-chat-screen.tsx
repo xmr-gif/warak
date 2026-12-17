@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, FlatList, Keyboard, KeyboardAvoidingView, Pressable, StyleSheet, View } from 'react-native';
-import { BellOff, BookOpen, ChevronLeft, Ellipsis, Plus, Send } from 'lucide-react-native';
+import { Alert, FlatList, Keyboard, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
+import { BellOff, BookOpen, ChevronLeft, Ellipsis, Plus, Send, X } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { BookCover } from '@/components/book-cover';
 import { ClubIcon } from '@/components/club-icon';
+import { Glass, GlassIconButton } from '@/components/glass';
 import { Screen } from '@/components/halo';
 import { IconButton } from '@/components/icon-button';
 import { ScreenHeader } from '@/components/screen-header';
@@ -11,6 +14,7 @@ import { Text } from '@/components/text';
 import { TextField } from '@/components/text-field';
 import { useClubs } from '@/data/clubs-store';
 import { books, clubs, ME, typingIn, type Message } from '@/data/mock';
+import { useAppTheme } from '@/data/theme-store';
 import type { RootScreenProps } from '@/navigation/types';
 import { colors, layout } from '@/theme';
 import { MyMessage, OtherMessage } from './message-bubble';
@@ -31,6 +35,8 @@ export function ClubChatScreen({ route, navigation }: RootScreenProps<'ClubChat'
   const messages = messagesOf(club.id);
   const typing = typingIn[club.id];
   const [draft, setDraft] = useState('');
+  const [shareBookOpen, setShareBookOpen] = useState(false);
+  const { palette } = useAppTheme();
   const keyboardVisible = useKeyboardVisible();
   const list = useRef<FlatList<Row>>(null);
 
@@ -200,8 +206,8 @@ export function ClubChatScreen({ route, navigation }: RootScreenProps<'ClubChat'
             icon={Plus}
             size={48}
             iconSize={22}
-            accessibilityLabel="Joindre un livre, un passage ou une photo"
-            onPress={() => Alert.alert('Joindre', "L'envoi de pièces jointes arrive bientôt.")}
+            accessibilityLabel="Partager un livre dans la discussion"
+            onPress={() => setShareBookOpen(true)}
           />
           <TextField
             shape="pill"
@@ -225,6 +231,53 @@ export function ClubChatScreen({ route, navigation }: RootScreenProps<'ClubChat'
           />
         </View>
       </KeyboardAvoidingView>
+
+      <Modal visible={shareBookOpen} transparent animationType="fade" onRequestClose={() => setShareBookOpen(false)}>
+        <Pressable
+          style={{ flex: 1, justifyContent: 'flex-end', padding: layout.screenMargin, paddingBottom: Math.max(insets.bottom, 20), backgroundColor: 'rgba(8,7,13,0.72)' }}
+          onPress={() => setShareBookOpen(false)}
+        >
+          <Pressable onPress={() => {}}>
+            <Glass radius={26} strong style={{ padding: 20, maxHeight: 440, gap: 14 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+                <Text variant="headlineSm">Partager un livre</Text>
+                <GlassIconButton icon={X} size={36} iconSize={18} accessibilityLabel="Fermer" onPress={() => setShareBookOpen(false)} />
+              </View>
+              <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+                {Object.values(books).map((b) => (
+                  <Pressable
+                    key={b.id}
+                    onPress={() => {
+                      send(club.id, `Je vous recommande « ${b.title} » de ${b.author} 📚`);
+                      setShareBookOpen(false);
+                    }}
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'center',
+                      gap: 12,
+                      padding: 10,
+                      borderRadius: 16,
+                      borderWidth: 1,
+                      borderColor: palette.line,
+                      backgroundColor: palette.surface,
+                    }}
+                  >
+                    <BookCover book={b} width={34} height={48} showText={false} />
+                    <View style={{ flex: 1 }}>
+                      <Text variant="bodyStrong" numberOfLines={1}>
+                        {b.title}
+                      </Text>
+                      <Text variant="caption" color={colors.ink2} numberOfLines={1}>
+                        {b.author}
+                      </Text>
+                    </View>
+                  </Pressable>
+                ))}
+              </ScrollView>
+            </Glass>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </Screen>
   );
 }
