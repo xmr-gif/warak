@@ -17,6 +17,7 @@ import { SectionHeader } from '@/components/section-header';
 import { Text } from '@/components/text';
 import { TextField } from '@/components/text-field';
 import { books } from '@/data/mock';
+import { useProfile } from '@/data/profile-store';
 import { useTabBarSpace } from '@/navigation/tab-bar';
 import type { RootStackParamList } from '@/navigation/types';
 import { categoryGradients, colors, layout, radius, type Category } from '@/theme';
@@ -42,6 +43,7 @@ export function ExplorerScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const insets = useSafeAreaInsets();
   const tabBarSpace = useTabBarSpace();
+  const { interests } = useProfile();
   const { scrollY, scrollHandler, headerSpace } = useHeaderScroll(true);
 
   const [search, setSearch] = useState('');
@@ -53,9 +55,14 @@ export function ExplorerScreen() {
 
   const filteredBooks = useMemo(() => {
     const q = search.trim().toLowerCase();
+    const interestCats = interests.map((i) => i.category);
     let list = Object.values(books);
     if (selectedCategory !== 'pour-moi') {
       list = list.filter((b) => b.category === selectedCategory);
+    } else if (interestCats.length > 0) {
+      list = [...list].sort(
+        (a, b) => Number(interestCats.includes(b.category)) - Number(interestCats.includes(a.category)),
+      );
     }
     if (q) {
       list = list.filter(
@@ -66,7 +73,7 @@ export function ExplorerScreen() {
       list = [...list].sort((a, b) => a.title.localeCompare(b.title));
     }
     return list;
-  }, [search, selectedCategory, sortBy]);
+  }, [search, selectedCategory, sortBy, interests]);
 
   const activeCategoryLabel =
     filterCategories.find((c) => c.id === selectedCategory)?.label ?? 'Science-fiction';

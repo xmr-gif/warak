@@ -11,6 +11,7 @@ import { IconButton } from '@/components/icon-button';
 import { Text } from '@/components/text';
 import { Button } from '@/components/ui/button';
 import { Text as UIText } from '@/components/ui/text';
+import { useProfile } from '@/data/profile-store';
 import type { RootStackParamList } from '@/navigation/types';
 import { colors, layout, type Category } from '@/theme';
 
@@ -41,6 +42,7 @@ const INTERESTS: InterestItem[] = [
 export function InterestsScreen() {
   const navigation = useNavigation<NativeStackNavigationProp<RootStackParamList>>();
   const insets = useSafeAreaInsets();
+  const { setInterests } = useProfile();
 
   const [selected, setSelected] = useState<string[]>([
     'perso',
@@ -57,6 +59,11 @@ export function InterestsScreen() {
   };
 
   const handleFinish = () => {
+    const chosen = INTERESTS.filter((item) => selected.includes(item.id)).map((item) => ({
+      label: item.label,
+      category: item.category,
+    }));
+    if (chosen.length > 0) setInterests(chosen);
     navigation.navigate('Tabs');
   };
 
